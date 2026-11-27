@@ -1,12 +1,16 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Chip, Text, useTheme } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Text, useTheme } from "react-native-paper";
 import { useLiveTournament } from "@/api/tournaments";
 import { BracketView } from "@/components/BracketView";
 import { Screen } from "@/components/Screen";
 import { ScoreDialog } from "@/components/ScoreDialog";
-import { EmptyState, ErrorView, LoadingView } from "@/components/States";
+import { FadeIn, Skeleton, SkeletonCards } from "@/components/motion";
+import { EmptyState, ErrorView } from "@/components/States";
+import { Tag } from "@/components/Tag";
+import { TabBar } from "@/components/TabBar";
 import { StatusChip } from "@/components/StatusChip";
 import { useTournamentData } from "@/components/tournament/context";
 import { DraftPanel } from "@/components/tournament/DraftPanel";
@@ -15,6 +19,8 @@ import { MatchesTab } from "@/components/tournament/MatchesTab";
 import { PhaseBanner } from "@/components/tournament/PhaseBanner";
 import { StandingsTab } from "@/components/tournament/StandingsTab";
 import { FORMAT_LABELS, type Match, ROLE_LABELS } from "@/lib/domain";
+import { F } from "@/fonts";
+import { pitchGradient } from "@/theme";
 
 type Tab = "matches" | "standings" | "bracket" | "manage";
 
@@ -42,7 +48,14 @@ export default function TournamentScreen() {
     router.setParams({ tab: t });
   };
 
-  if (isLoading) return <LoadingView />;
+  if (isLoading)
+    return (
+      <Screen>
+        <Skeleton height={150} radius={24} />
+        <Skeleton height={40} width={320} radius={20} />
+        <SkeletonCards count={4} height={72} />
+      </Screen>
+    );
   if (error || !data)
     return (
       <Screen>
@@ -67,59 +80,45 @@ export default function TournamentScreen() {
     <Screen refreshing={isRefetching} onRefresh={refetch}>
       <Stack.Screen options={{ title: tournament.name }} />
 
-      <View style={{ gap: 8 }}>
-        <Text variant="headlineSmall" style={{ fontWeight: "900" }}>
-          {tournament.name}
-        </Text>
-        <View style={styles.meta}>
-          <StatusChip status={tournament.status} />
-          <Chip compact icon="shape-outline">
-            {FORMAT_LABELS[data.format]}
-          </Chip>
-          <Chip compact icon="account-group">
-            {data.participants.length} jogadores
-          </Chip>
-          {!data.isOwner ? (
-            <Chip compact icon="account-key-outline">
-              {ROLE_LABELS[data.myRole]}
-            </Chip>
+      <FadeIn>
+        <LinearGradient
+          colors={theme.dark ? pitchGradient.dark : pitchGradient.light}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
+          <View pointerEvents="none" style={styles.heroCircle} />
+          <Text style={styles.heroTitle} numberOfLines={2}>
+            {tournament.name}
+          </Text>
+          <View style={styles.meta}>
+            <StatusChip status={tournament.status} />
+            <Tag icon="shape-outline" label={FORMAT_LABELS[data.format]} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
+            <Tag icon="account-group" label={`${data.participants.length} jogadores`} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
+            {!data.isOwner ? (
+              <Tag icon="account-key-outline" label={ROLE_LABELS[data.myRole]} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
+            ) : null}
+          </View>
+          {tournament.status === "active" && data.matches.length ? (
+            <View style={styles.heroProgress}>
+              <View style={[styles.heroProgressFill, { width: `${(data.matches.filter((m) => m.status === "finished").length / data.matches.length) * 100}%` }]} />
+            </View>
           ) : null}
-        </View>
-      </View>
+        </LinearGradient>
+      </FadeIn>
 
       <PhaseBanner data={data} />
 
+      <TabBar
+        value={tab}
+        onChange={(v) => changeTab(v as Tab)}
+        items={isDraft ? [{ value: "matches", label: "Preparação", icon: "pencil-outline" }, tabs[tabs.length - 1]] : tabs}
+      />
+
       {isDraft && tab !== "manage" ? (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-            <Chip selected icon="pencil-outline">
-              Preparação
-            </Chip>
-            <Chip icon="cog-outline" onPress={() => changeTab("manage")}>
-              {data.isOwner ? "Gerenciar" : "Organizadores"}
-            </Chip>
-          </ScrollView>
-          <DraftPanel data={data} />
-        </>
+        <DraftPanel data={data} />
       ) : (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-            {(isDraft ? [{ value: "matches" as Tab, label: "Preparação", icon: "pencil-outline" }, tabs[tabs.length - 1]] : tabs).map(
-              (t) => (
-                <Chip
-                  key={t.value}
-                  icon={t.icon}
-                  selected={tab === t.value}
-                  showSelectedOverlay
-                  onPress={() => changeTab(t.value)}
-                  style={tab === t.value ? { backgroundColor: theme.colors.secondaryContainer } : undefined}
-                >
-                  {t.label}
-                </Chip>
-              ),
-            )}
-          </ScrollView>
-
           {tab === "matches" ? <MatchesTab data={data} /> : null}
           {tab === "standings" ? <StandingsTab data={data} /> : null}
           {tab === "bracket" ? (
@@ -149,6 +148,19 @@ export default function TournamentScreen() {
 }
 
 const styles = StyleSheet.create({
+  hero: { borderRadius: 24, padding: 20, gap: 12, overflow: "hidden" },
+  heroCircle: {
+    position: "absolute",
+    right: -50,
+    bottom: -60,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.12)",
+  },
+  heroTitle: { color: "#FFFFFF", fontFamily: F.heavy, fontSize: 32, lineHeight: 36 },
   meta: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  tabs: { gap: 8, paddingVertical: 2 },
+  heroProgress: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.18)", overflow: "hidden" },
+  heroProgressFill: { height: 6, borderRadius: 3, backgroundColor: "#5FD38D" },
 });

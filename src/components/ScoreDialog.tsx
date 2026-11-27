@@ -3,7 +3,6 @@ import { StyleSheet, View } from "react-native";
 import { Button, Dialog, HelperText, Portal, Text, useTheme } from "react-native-paper";
 import { useSaveScore } from "@/api/tournaments";
 import type { Match } from "@/lib/domain";
-import { errorMessage } from "@/lib/errors";
 import { useFeedback } from "@/providers/FeedbackProvider";
 import type { PlayerLookup } from "./MatchCard";
 import { ScoreStepper } from "./ScoreStepper";
@@ -41,7 +40,7 @@ function ScoreDialogInner({
   onDismiss: () => void;
 }) {
   const theme = useTheme();
-  const { toast } = useFeedback();
+  const { toast, fail } = useFeedback();
   const save = useSaveScore();
   const [home, setHome] = useState(match.home_goals ?? 0);
   const [away, setAway] = useState(match.away_goals ?? 0);
@@ -82,10 +81,10 @@ function ScoreDialogInner({
         home_penalties: status === "finished" && needsPenalties ? penHome : null,
         away_penalties: status === "finished" && needsPenalties ? penAway : null,
       });
-      toast(status === "finished" ? "Resultado salvo!" : "Jogo reaberto.");
+      toast(status === "finished" ? "Resultado salvo! ⚽" : "Jogo reaberto.", status === "finished" ? "success" : "info");
       onDismiss();
     } catch (e) {
-      toast(errorMessage(e));
+      fail(e);
     }
   };
 

@@ -3,7 +3,6 @@ import { StyleSheet, View } from "react-native";
 import { Button, HelperText, Surface, Text, useTheme } from "react-native-paper";
 import { usePlayers } from "@/api/players";
 import { useSetParticipants, useStartTournament, useUpdateTournament } from "@/api/tournaments";
-import { errorMessage } from "@/lib/errors";
 import { buildInitialDraw, validateStart } from "@/lib/fixtures/build";
 import type { Player, TournamentSettings } from "@/lib/domain";
 import { useFeedback } from "@/providers/FeedbackProvider";
@@ -12,11 +11,12 @@ import type { PlayerLookup } from "../MatchCard";
 import { PlayerPicker } from "../PlayerPicker";
 import { SettingsForm } from "../SettingsForm";
 import type { TournamentData } from "./context";
+import { F } from "@/fonts";
 
 /** Torneio em rascunho: ajustar participantes/regras, sortear e iniciar. */
 export function DraftPanel({ data }: { data: TournamentData }) {
   const theme = useTheme();
-  const { toast } = useFeedback();
+  const { toast, fail } = useFeedback();
   const id = data.tournament.id;
   const roster = usePlayers();
   const setParticipants = useSetParticipants(id);
@@ -64,9 +64,9 @@ export function DraftPanel({ data }: { data: TournamentData }) {
     try {
       if (data.isOwner) await updateTournament.mutateAsync({ settings });
       await setParticipants.mutateAsync(participantsRows());
-      toast("Rascunho salvo.");
+      toast("Rascunho salvo.", "info");
     } catch (e) {
-      toast(errorMessage(e));
+      fail(e);
     }
   };
 
@@ -77,7 +77,7 @@ export function DraftPanel({ data }: { data: TournamentData }) {
       await start.mutateAsync(draw.matches);
       toast("Torneio iniciado! Bom jogo! ⚽");
     } catch (e) {
-      toast(errorMessage(e));
+      fail(e);
     }
   };
 
@@ -95,7 +95,7 @@ export function DraftPanel({ data }: { data: TournamentData }) {
   return (
     <View style={{ gap: 16 }}>
       <Surface elevation={1} style={[styles.card, { backgroundColor: theme.colors.surface }]}>
-        <Text variant="titleMedium" style={{ fontWeight: "800" }}>
+        <Text variant="titleMedium" style={{ fontFamily: F.heavy }}>
           1. Participantes
         </Text>
         <PlayerPicker players={pickable} selected={selected} onChange={setSelected} />
@@ -103,7 +103,7 @@ export function DraftPanel({ data }: { data: TournamentData }) {
 
       {data.isOwner ? (
         <Surface elevation={1} style={[styles.card, { backgroundColor: theme.colors.surface }]}>
-          <Text variant="titleMedium" style={{ fontWeight: "800" }}>
+          <Text variant="titleMedium" style={{ fontFamily: F.heavy }}>
             2. Regras
           </Text>
           <SettingsForm format={data.format} value={settings} onChange={setSettings} playerCount={selected.length} />
@@ -111,7 +111,7 @@ export function DraftPanel({ data }: { data: TournamentData }) {
       ) : null}
 
       <Surface elevation={1} style={[styles.card, { backgroundColor: theme.colors.surface }]}>
-        <Text variant="titleMedium" style={{ fontWeight: "800" }}>
+        <Text variant="titleMedium" style={{ fontFamily: F.heavy }}>
           {data.isOwner ? "3." : "2."} Sorteio
         </Text>
         {check.ok ? (

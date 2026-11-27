@@ -9,6 +9,7 @@ import { FormField } from "@/components/FormField";
 import { errorMessage } from "@/lib/errors";
 import { appLink } from "@/lib/links";
 import { supabase } from "@/lib/supabase";
+import { F } from "@/fonts";
 
 const schema = z
   .object({
@@ -48,7 +49,7 @@ export default function Signup() {
     return (
       <AuthShell title="Confirme seu e-mail">
         <Text variant="bodyLarge">
-          Enviamos um link de confirmação para <Text style={{ fontWeight: "700" }}>{sentTo}</Text>. Abra o e-mail e
+          Enviamos um link de confirmação para <Text style={{ fontFamily: F.displayBold }}>{sentTo}</Text>. Abra o e-mail e
           toque no link para ativar sua conta.
         </Text>
         <Link href="/login" asChild>

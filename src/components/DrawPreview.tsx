@@ -4,6 +4,7 @@ import { type Format, type Match, type MatchDraft } from "@/lib/domain";
 import { groupByRound, type InitialDraw } from "@/lib/fixtures/build";
 import { BracketView } from "./BracketView";
 import { MatchCard, type PlayerLookup } from "./MatchCard";
+import { F } from "@/fonts";
 
 /** Converte rascunhos de jogos em objetos Match para reaproveitar os componentes de exibição. */
 export function draftsToMatches(drafts: MatchDraft[]): Match[] {
@@ -43,7 +44,7 @@ export function DrawPreview({
     <View style={{ gap: 12 }}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text variant="titleMedium" style={{ fontWeight: "700" }}>
+          <Text variant="titleMedium" style={{ fontFamily: F.displayBold }}>
             Prévia do sorteio
           </Text>
           <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
@@ -68,7 +69,7 @@ export function DrawPreview({
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([label, ids]) => (
               <Surface key={label} elevation={1} style={[styles.group, { backgroundColor: theme.colors.surface }]}>
-                <Text variant="titleSmall" style={{ fontWeight: "800", color: theme.colors.primary }}>
+                <Text variant="titleSmall" style={{ fontFamily: F.heavy, color: theme.colors.primary }}>
                   Grupo {label}
                 </Text>
                 <View style={styles.chips}>

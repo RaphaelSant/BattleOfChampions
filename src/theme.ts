@@ -1,4 +1,5 @@
 import { MD3DarkTheme, MD3LightTheme, type MD3Theme } from "react-native-paper";
+import { paperFonts } from "./fonts";
 
 // Verde-gramado da marca + dourado de troféu
 const brand = {
@@ -10,6 +11,7 @@ const brand = {
 export const lightTheme: MD3Theme = {
   ...MD3LightTheme,
   roundness: 3,
+  fonts: paperFonts,
   colors: {
     ...MD3LightTheme.colors,
     primary: brand.primary,
@@ -37,6 +39,7 @@ export const lightTheme: MD3Theme = {
 export const darkTheme: MD3Theme = {
   ...MD3DarkTheme,
   roundness: 3,
+  fonts: paperFonts,
   colors: {
     ...MD3DarkTheme.colors,
     primary: brand.primaryDark,
@@ -62,6 +65,20 @@ export const darkTheme: MD3Theme = {
 };
 
 export const trophyGold = brand.gold;
+
+/** Cores semânticas para avisos e indicadores. */
+export const feedbackColors = {
+  success: { light: "#1B7A43", dark: "#5FD38D" },
+  error: { light: "#B3261E", dark: "#F2B8B5" },
+  info: { light: "#2B6CB0", dark: "#90CDF4" },
+  warning: { light: "#8A6D00", dark: "#E9C349" },
+};
+
+/** Degradê do gramado usado em cabeçalhos e telas de login. */
+export const pitchGradient = {
+  light: ["#0B3D2E", "#1B7A43", "#2E9E5B"] as const,
+  dark: ["#06140C", "#0E2A1A", "#13341F"] as const,
+};
 
 /** Largura a partir da qual o layout vira "desktop" (barra lateral, 2 colunas). */
 export const WIDE_BREAKPOINT = 900;

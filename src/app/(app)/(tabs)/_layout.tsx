@@ -3,6 +3,7 @@ import { Tabs } from "expo-router/tabs";
 import { useWindowDimensions } from "react-native";
 import { useTheme } from "react-native-paper";
 import { WIDE_BREAKPOINT } from "@/theme";
+import { F } from "@/fonts";
 
 export default function TabsLayout() {
   const theme = useTheme();
@@ -24,10 +25,10 @@ export default function TabsLayout() {
           ...(wide ? { width: 220, paddingTop: 16 } : {}),
         },
         tabBarItemStyle: wide ? { borderRadius: 24, marginHorizontal: 12, marginVertical: 2, maxHeight: 52 } : undefined,
-        tabBarLabelStyle: { fontWeight: "600" },
+        tabBarLabelStyle: { fontFamily: F.semibold },
         headerStyle: { backgroundColor: theme.colors.surface },
         headerTintColor: theme.colors.onSurface,
-        headerTitleStyle: { fontWeight: "800" },
+        headerTitleStyle: { fontFamily: F.heavy },
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: theme.colors.background },
       }}

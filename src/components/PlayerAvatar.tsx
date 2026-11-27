@@ -1,4 +1,5 @@
 import { Avatar } from "react-native-paper";
+import { F } from "@/fonts";
 
 const PALETTE = ["#1B7A43", "#2B6CB0", "#B7791F", "#9B2C2C", "#6B46C1", "#2C7A7B", "#C05621", "#4A5568"];
 
@@ -23,7 +24,7 @@ export function PlayerAvatar({ name, size = 36 }: { name: string; size?: number 
       label={initials(name)}
       style={{ backgroundColor: colorFor(name) }}
       color="#FFFFFF"
-      labelStyle={{ fontSize: size * 0.4, fontWeight: "700" }}
+      labelStyle={{ fontSize: size * 0.4, fontFamily: F.displayBold }}
     />
   );
 }

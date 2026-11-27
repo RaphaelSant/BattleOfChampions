@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
 import { knockoutRoundName, type Match } from "@/lib/domain";
 import { MatchCard, type PlayerLookup } from "./MatchCard";
+import { F } from "@/fonts";
 
 /** Chaveamento do mata-mata em colunas (rolagem horizontal no celular). */
 export function BracketView({
@@ -74,6 +75,6 @@ export function BracketView({
 const styles = StyleSheet.create({
   container: { gap: 16, paddingVertical: 8, paddingRight: 16 },
   column: { width: 280 },
-  header: { fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 8 },
+  header: { fontFamily: F.heavy, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 8 },
   matches: { flex: 1, justifyContent: "space-around", gap: 10 },
 });

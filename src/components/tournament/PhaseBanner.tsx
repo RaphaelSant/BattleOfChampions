@@ -1,16 +1,28 @@
 import { StyleSheet, View } from "react-native";
-import { Button, Icon, Surface, Text, useTheme } from "react-native-paper";
+import { LinearGradient } from "expo-linear-gradient";
+import { Button, Icon, Portal, Surface, Text, useTheme } from "react-native-paper";
 import { useFinishTournament, useStartKnockout } from "@/api/tournaments";
-import { errorMessage } from "@/lib/errors";
 import { knockoutFromGroups } from "@/lib/fixtures/groups";
 import { useFeedback } from "@/providers/FeedbackProvider";
 import { trophyGold } from "@/theme";
 import type { TournamentData } from "./context";
+import { F } from "@/fonts";
+import { Confetti, FadeIn, Float } from "../motion";
+
+/**
+ * Quando cada torneio encerrado foi visto pela primeira vez nesta sessão.
+ * O confete só aparece nos primeiros segundos (idempotente, seguro no StrictMode).
+ */
+const firstSeen = new Map<number, number>();
+function isFreshCelebration(id: number) {
+  if (!firstSeen.has(id)) firstSeen.set(id, Date.now());
+  return Date.now() - firstSeen.get(id)! < 4000;
+}
 
 /** Avisos de fase: campeão, gerar mata-mata, encerrar torneio. */
 export function PhaseBanner({ data }: { data: TournamentData }) {
   const theme = useTheme();
-  const { toast, confirm } = useFeedback();
+  const { toast, confirm, fail } = useFeedback();
   const startKnockout = useStartKnockout(data.tournament.id);
   const finish = useFinishTournament(data.tournament.id);
   const { tournament } = data;
@@ -18,17 +30,36 @@ export function PhaseBanner({ data }: { data: TournamentData }) {
   if (tournament.status === "finished") {
     const champ = tournament.champion_player_id ? data.lookup[tournament.champion_player_id] : null;
     return (
-      <Surface elevation={2} style={[styles.banner, { backgroundColor: theme.colors.tertiaryContainer }]}>
-        <Icon source="trophy" size={44} color={trophyGold} />
-        <View style={{ flex: 1 }}>
-          <Text variant="labelLarge" style={{ color: theme.colors.onTertiaryContainer }}>
-            CAMPEÃO
-          </Text>
-          <Text variant="headlineSmall" style={{ fontWeight: "900", color: theme.colors.onTertiaryContainer }}>
-            {champ?.name ?? "—"}
-          </Text>
-        </View>
-      </Surface>
+      <FadeIn>
+        {champ && isFreshCelebration(tournament.id) ? (
+          <Portal>
+            <Confetti />
+          </Portal>
+        ) : null}
+        <LinearGradient
+          colors={theme.dark ? ["#3A2E00", "#5C4800", "#2B2000"] : ["#FFF3C4", "#FFE08A", "#F5C842"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.champion}
+        >
+          <Float>
+            <View style={[styles.trophyRing, { borderColor: trophyGold }]}>
+              <Icon source="trophy" size={44} color={trophyGold} />
+            </View>
+          </Float>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.champLabel, { color: theme.colors.onTertiaryContainer }]}>CAMPEÃO</Text>
+            <Text style={[styles.champName, { color: theme.colors.onTertiaryContainer }]} numberOfLines={2}>
+              {champ?.name ?? "—"}
+            </Text>
+            {champ?.team_name ? (
+              <Text variant="bodyMedium" style={{ color: theme.colors.onTertiaryContainer }}>
+                {champ.team_name}
+              </Text>
+            ) : null}
+          </View>
+        </LinearGradient>
+      </FadeIn>
     );
   }
 
@@ -53,14 +84,14 @@ export function PhaseBanner({ data }: { data: TournamentData }) {
       if (!ok) return;
       startKnockout.mutate(matches, {
         onSuccess: () => toast("Mata-mata gerado! Veja a aba Chaveamento."),
-        onError: (e) => toast(errorMessage(e)),
+        onError: (e) => fail(e),
       });
     };
     return (
       <Surface elevation={1} style={[styles.banner, { backgroundColor: theme.colors.primaryContainer }]}>
         <Icon source="tournament" size={32} color={theme.colors.onPrimaryContainer} />
         <View style={{ flex: 1, minWidth: 200 }}>
-          <Text variant="titleMedium" style={{ fontWeight: "800", color: theme.colors.onPrimaryContainer }}>
+          <Text variant="titleMedium" style={{ fontFamily: F.heavy, color: theme.colors.onPrimaryContainer }}>
             Fase de grupos encerrada!
           </Text>
           <Text variant="bodyMedium" style={{ color: theme.colors.onPrimaryContainer }}>
@@ -85,14 +116,14 @@ export function PhaseBanner({ data }: { data: TournamentData }) {
       if (!ok) return;
       finish.mutate(data.suggestedChampion, {
         onSuccess: () => toast("Torneio encerrado. Parabéns ao campeão! 🏆"),
-        onError: (e) => toast(errorMessage(e)),
+        onError: (e) => fail(e),
       });
     };
     return (
       <Surface elevation={1} style={[styles.banner, { backgroundColor: theme.colors.tertiaryContainer }]}>
         <Icon source="flag-checkered" size={32} color={theme.colors.onTertiaryContainer} />
         <View style={{ flex: 1, minWidth: 200 }}>
-          <Text variant="titleMedium" style={{ fontWeight: "800", color: theme.colors.onTertiaryContainer }}>
+          <Text variant="titleMedium" style={{ fontFamily: F.heavy, color: theme.colors.onTertiaryContainer }}>
             Todos os jogos foram disputados
           </Text>
           <Text variant="bodyMedium" style={{ color: theme.colors.onTertiaryContainer }}>
@@ -110,5 +141,9 @@ export function PhaseBanner({ data }: { data: TournamentData }) {
 }
 
 const styles = StyleSheet.create({
+  champion: { borderRadius: 22, padding: 20, flexDirection: "row", alignItems: "center", gap: 18, overflow: "hidden" },
+  trophyRing: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.35)" },
+  champLabel: { fontFamily: F.semibold, letterSpacing: 2, fontSize: 12 },
+  champName: { fontFamily: F.heavy, fontSize: 32, lineHeight: 36 },
   banner: { borderRadius: 18, padding: 16, flexDirection: "row", alignItems: "center", gap: 16, flexWrap: "wrap" },
 });

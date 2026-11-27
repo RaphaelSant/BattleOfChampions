@@ -17,9 +17,9 @@ import {
   FORMAT_LABELS,
   type TournamentSettings,
 } from "@/lib/domain";
-import { errorMessage } from "@/lib/errors";
 import { buildInitialDraw, validateStart } from "@/lib/fixtures/build";
 import { useFeedback } from "@/providers/FeedbackProvider";
+import { F } from "@/fonts";
 
 const FORMATS: { value: Format; icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"] }[] = [
   { value: "league_single", icon: "format-list-numbered" },
@@ -33,7 +33,7 @@ const STEPS = ["Formato", "Jogadores", "Regras", "Sorteio"];
 export default function NewTournament() {
   const theme = useTheme();
   const router = useRouter();
-  const { toast } = useFeedback();
+  const { toast, fail } = useFeedback();
   const players = usePlayers();
   const create = useCreateTournament();
 
@@ -67,10 +67,10 @@ export default function NewTournament() {
         })),
         matches: start ? draw.matches : undefined,
       });
-      toast(start ? "Torneio iniciado! Bom jogo! ⚽" : "Rascunho salvo.");
+      toast(start ? "Torneio iniciado! Bom jogo! ⚽" : "Rascunho salvo.", start ? "success" : "info");
       router.replace(`/tournaments/${id}`);
     } catch (e) {
-      toast(errorMessage(e));
+      fail(e);
     }
   };
 
@@ -92,7 +92,7 @@ export default function NewTournament() {
                   { backgroundColor: i <= step ? theme.colors.primary : theme.colors.surfaceVariant },
                 ]}
               >
-                <Text style={{ color: i <= step ? theme.colors.onPrimary : theme.colors.onSurfaceVariant, fontWeight: "700" }}>
+                <Text style={{ color: i <= step ? theme.colors.onPrimary : theme.colors.onSurfaceVariant, fontFamily: F.displayBold }}>
                   {i + 1}
                 </Text>
               </View>
@@ -116,7 +116,7 @@ export default function NewTournament() {
             maxLength={80}
             autoFocus
           />
-          <Text variant="titleMedium" style={{ fontWeight: "700" }}>
+          <Text variant="titleMedium" style={{ fontFamily: F.displayBold }}>
             Formato
           </Text>
           <View style={styles.formats}>
@@ -145,7 +145,7 @@ export default function NewTournament() {
                       size={28}
                       color={active ? theme.colors.onPrimaryContainer : theme.colors.primary}
                     />
-                    <Text variant="titleSmall" style={{ fontWeight: "800" }}>
+                    <Text variant="titleSmall" style={{ fontFamily: F.heavy }}>
                       {FORMAT_LABELS[f.value]}
                     </Text>
                     <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>

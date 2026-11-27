@@ -18,14 +18,14 @@ import {
   useUpdateTournament,
 } from "@/api/tournaments";
 import { FORMAT_LABELS, type MemberRole, ROLE_LABELS } from "@/lib/domain";
-import { errorMessage } from "@/lib/errors";
 import { inviteLink, publicLink, randomSlug } from "@/lib/links";
 import { useAuth } from "@/providers/AuthProvider";
 import { useFeedback } from "@/providers/FeedbackProvider";
 import { PlayerAvatar } from "../PlayerAvatar";
 import type { TournamentData } from "./context";
+import { F } from "@/fonts";
 
-async function shareOrCopy(url: string, title: string, toast: (m: string) => void) {
+async function shareOrCopy(url: string, title: string, toast: (m: string, kind?: "success" | "error" | "info") => void) {
   if (Platform.OS !== "web") {
     try {
       await Share.share({ message: `${title}\n${url}`, url });
@@ -35,14 +35,14 @@ async function shareOrCopy(url: string, title: string, toast: (m: string) => voi
     }
   }
   await Clipboard.setStringAsync(url);
-  toast("Link copiado!");
+  toast("Link copiado!", "info");
 }
 
 export function ManageTab({ data }: { data: TournamentData }) {
   const theme = useTheme();
   const router = useRouter();
   const { userId } = useAuth();
-  const { toast, confirm } = useFeedback();
+  const { toast, confirm, fail } = useFeedback();
   const id = data.tournament.id;
   const t = data.tournament;
 
@@ -66,7 +66,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
   }
 
   const card = [styles.card, { backgroundColor: theme.colors.surface }];
-  const run = (p: Promise<unknown>, ok: string) => p.then(() => toast(ok)).catch((e) => toast(errorMessage(e)));
+  const run = (p: Promise<unknown>, ok: string) => p.then(() => toast(ok)).catch((e) => fail(e));
 
   const togglePublic = (value: boolean) =>
     run(
@@ -77,7 +77,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
   const newInvite = (role: "editor" | "viewer") =>
     createInvite.mutate(role, {
       onSuccess: (inv) => shareOrCopy(inviteLink(inv.token), `Convite para "${t.name}"`, toast),
-      onError: (e) => toast(errorMessage(e)),
+      onError: (e) => fail(e),
     });
 
   return (
@@ -160,7 +160,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
                         setMenuFor(null);
                         updateRole.mutate(
                           { userId: m.user_id, role: m.role === "editor" ? "viewer" : "editor" },
-                          { onError: (e) => toast(errorMessage(e)) },
+                          { onError: (e) => fail(e) },
                         );
                       }}
                     />
@@ -170,7 +170,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
                       onPress={async () => {
                         setMenuFor(null);
                         if (await confirm({ title: "Remover este organizador?", confirmLabel: "Remover", destructive: true }))
-                          removeMember.mutate(m.user_id, { onError: (e) => toast(errorMessage(e)) });
+                          removeMember.mutate(m.user_id, { onError: (e) => fail(e) });
                       }}
                     />
                   </Menu>
@@ -180,7 +180,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
                     textColor={theme.colors.error}
                     onPress={async () => {
                       if (await confirm({ title: "Sair deste torneio?", confirmLabel: "Sair", destructive: true })) {
-                        await removeMember.mutateAsync(m.user_id).catch((e) => toast(errorMessage(e)));
+                        await removeMember.mutateAsync(m.user_id).catch((e) => fail(e));
                         router.replace("/");
                       }
                     }}
@@ -221,7 +221,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
                     <IconButton
                       icon="close"
                       accessibilityLabel="Revogar convite"
-                      onPress={() => revokeInvite.mutate(inv.id, { onError: (e) => toast(errorMessage(e)) })}
+                      onPress={() => revokeInvite.mutate(inv.id, { onError: (e) => fail(e) })}
                     />
                   </View>
                 )}
@@ -280,7 +280,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
                 toast("Torneio excluído.");
                 router.replace("/");
               } catch (e) {
-                toast(errorMessage(e));
+                fail(e);
               }
             }}
           >
@@ -294,6 +294,6 @@ export function ManageTab({ data }: { data: TournamentData }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: 16, padding: 16, gap: 12 },
-  title: { fontWeight: "800" },
+  title: { fontFamily: F.heavy },
   rowBetween: { flexDirection: "row", alignItems: "center", gap: 12 },
 });

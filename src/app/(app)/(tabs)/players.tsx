@@ -27,15 +27,16 @@ import {
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { PlayerDialog } from "@/components/PlayerDialog";
 import { Screen } from "@/components/Screen";
-import { EmptyState, ErrorView, LoadingView } from "@/components/States";
+import { FadeIn, SkeletonCards } from "@/components/motion";
+import { EmptyState, ErrorView } from "@/components/States";
 import type { Player } from "@/lib/domain";
-import { errorMessage } from "@/lib/errors";
 import { useFeedback } from "@/providers/FeedbackProvider";
+import { F } from "@/fonts";
 
 export default function PlayersScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const { toast, confirm } = useFeedback();
+  const { toast, confirm, fail } = useFeedback();
   const { data, isLoading, error, refetch, isRefetching } = usePlayers();
   const stats = useCareerStats();
   const archive = useArchivePlayer();
@@ -44,7 +45,6 @@ export default function PlayersScreen() {
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<Player | "new" | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [fabOpen, setFabOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<number | null>(null);
 
   const statsById = useMemo(() => new Map((stats.data ?? []).map((s) => [s.player_id, s])), [stats.data]);
@@ -80,7 +80,7 @@ export default function PlayersScreen() {
       if (!ok) return;
       archive.mutate(
         { id: p.id, archived: true },
-        { onSuccess: () => toast("Jogador arquivado."), onError: (e) => toast(errorMessage(e)) },
+        { onSuccess: () => toast("Jogador arquivado."), onError: (e) => fail(e) },
       );
       return;
     }
@@ -91,7 +91,7 @@ export default function PlayersScreen() {
       destructive: true,
     });
     if (!ok) return;
-    remove.mutate(p.id, { onSuccess: () => toast("Jogador excluído."), onError: (e) => toast(errorMessage(e)) });
+    remove.mutate(p.id, { onSuccess: () => toast("Jogador excluído."), onError: (e) => fail(e) });
   };
 
   return (
@@ -99,31 +99,30 @@ export default function PlayersScreen() {
       refreshing={isRefetching}
       onRefresh={refetch}
       overlay={
-        <Portal>
-          <FAB.Group
-            open={fabOpen}
-            visible
-            icon={fabOpen ? "close" : "account-plus"}
-            onStateChange={({ open }) => setFabOpen(open)}
-            actions={[
-              { icon: "account-plus", label: "Adicionar jogador", onPress: () => setEditing("new") },
-              { icon: "playlist-plus", label: "Colar lista de nomes", onPress: () => setBulkOpen(true) },
-            ]}
-          />
-        </Portal>
+        data?.length ? (
+          // FAB simples: o FAB.Group do Paper gera <button> dentro de <button> no web
+          <FAB icon="account-plus" label="Adicionar" style={styles.fab} onPress={() => setEditing("new")} />
+        ) : null
       }
     >
-      <View style={{ gap: 4 }}>
-        <Text variant="headlineSmall" style={{ fontWeight: "800" }}>
-          Elenco
-        </Text>
-        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-          Seus jogadores ficam salvos e podem entrar em quantos torneios você quiser.
-        </Text>
+      <View style={styles.headerRow}>
+        <View style={{ flex: 1, minWidth: 220, gap: 4 }}>
+          <Text variant="headlineSmall" style={{ fontFamily: F.heavy }}>
+            Elenco
+          </Text>
+          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+            Seus jogadores ficam salvos e podem entrar em quantos torneios você quiser.
+          </Text>
+        </View>
+        {data?.length ? (
+          <Button mode="outlined" icon="playlist-plus" onPress={() => setBulkOpen(true)}>
+            Colar lista
+          </Button>
+        ) : null}
       </View>
 
       {isLoading ? (
-        <LoadingView />
+        <SkeletonCards count={6} height={64} />
       ) : error ? (
         <ErrorView error={error} onRetry={refetch} />
       ) : !data?.length ? (
@@ -152,17 +151,17 @@ export default function PlayersScreen() {
             </View>
           ) : null}
           <Surface elevation={1} style={[styles.list, { backgroundColor: theme.colors.surface }]}>
-            {list.map((p) => {
+            {list.map((p, index) => {
               const s = statsById.get(p.id);
               const summary = s?.played
                 ? `${s.played} jogos · ${s.wins}V ${s.draws}E ${s.losses}D${s.titles ? ` · 🏆 ${s.titles}` : ""}`
                 : "Ainda sem jogos";
               return (
+                <FadeIn key={p.id} index={index}>
                 <List.Item
-                  key={p.id}
                   title={p.nickname ? `${p.name} "${p.nickname}"` : p.name}
                   description={[p.team_name, summary].filter(Boolean).join(" · ")}
-                  titleStyle={{ fontWeight: "600", opacity: p.archived_at ? 0.5 : 1 }}
+                  titleStyle={{ fontFamily: F.semibold, opacity: p.archived_at ? 0.5 : 1 }}
                   onPress={() => router.push(`/players/${p.id}`)}
                   left={() => (
                     <View style={{ justifyContent: "center", paddingLeft: 8, opacity: p.archived_at ? 0.5 : 1 }}>
@@ -200,6 +199,7 @@ export default function PlayersScreen() {
                     </Menu>
                   )}
                 />
+                </FadeIn>
               );
             })}
             {list.length === 0 ? (
@@ -239,7 +239,7 @@ function BulkDialog({ open, existing, onDismiss }: { open: boolean; existing: Pl
       setText("");
       onDismiss();
     } catch (e) {
-      toast(errorMessage(e));
+      fail(e);
     }
   };
 
@@ -275,6 +275,8 @@ function BulkDialog({ open, existing, onDismiss }: { open: boolean; existing: Pl
 }
 
 const styles = StyleSheet.create({
+  fab: { position: "absolute", right: 16, bottom: 16 },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" },
   list: { borderRadius: 16, overflow: "hidden", paddingVertical: 4 },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   dialog: { maxWidth: 480, width: "92%", alignSelf: "center" },

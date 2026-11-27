@@ -7,6 +7,7 @@ import { Screen } from "@/components/Screen";
 import { ErrorView, LoadingView } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { type Format, FORMAT_LABELS } from "@/lib/domain";
+import { F } from "@/fonts";
 
 function Stat({ label, value, highlight }: { label: string; value: string | number; highlight?: boolean }) {
   const theme = useTheme();
@@ -15,7 +16,7 @@ function Stat({ label, value, highlight }: { label: string; value: string | numb
       elevation={1}
       style={[styles.stat, { backgroundColor: highlight ? theme.colors.tertiaryContainer : theme.colors.surface }]}
     >
-      <Text variant="headlineMedium" style={{ fontWeight: "900", color: highlight ? theme.colors.onTertiaryContainer : theme.colors.primary }}>
+      <Text variant="headlineMedium" style={{ fontFamily: F.heavy, color: highlight ? theme.colors.onTertiaryContainer : theme.colors.primary }}>
         {value}
       </Text>
       <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
@@ -43,7 +44,7 @@ export default function PlayerScreen() {
       <Stack.Screen options={{ title: player.name }} />
       <View style={{ alignItems: "center", gap: 6 }}>
         <PlayerAvatar name={player.name} size={80} />
-        <Text variant="headlineSmall" style={{ fontWeight: "900" }}>
+        <Text variant="headlineSmall" style={{ fontFamily: F.heavy }}>
           {player.name}
         </Text>
         {player.nickname || player.team_name ? (
@@ -65,7 +66,7 @@ export default function PlayerScreen() {
       </View>
 
       <Surface elevation={1} style={[styles.list, { backgroundColor: theme.colors.surface }]}>
-        <Text variant="titleMedium" style={{ fontWeight: "800", padding: 16, paddingBottom: 4 }}>
+        <Text variant="titleMedium" style={{ fontFamily: F.heavy, padding: 16, paddingBottom: 4 }}>
           Torneios
         </Text>
         {tournaments.length ? (

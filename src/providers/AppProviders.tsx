@@ -4,6 +4,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { createContext, type PropsWithChildren, useContext, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
 import { PaperProvider } from "react-native-paper";
+import { F } from "@/fonts";
 import { loadThemePreference, saveThemePreference, type ThemePreference } from "@/lib/preferences";
 import { darkTheme, lightTheme } from "@/theme";
 import { AuthProvider } from "./AuthProvider";
@@ -39,6 +40,13 @@ export function AppProviders({ children }: PropsWithChildren) {
         card: paper.colors.surface,
         text: paper.colors.onSurface,
         border: paper.colors.outlineVariant,
+      },
+      // cabeçalhos e abas com a mesma tipografia do app
+      fonts: {
+        regular: { fontFamily: F.regular, fontWeight: "400" as const },
+        medium: { fontFamily: F.semibold, fontWeight: "400" as const },
+        bold: { fontFamily: F.displayBold, fontWeight: "400" as const },
+        heavy: { fontFamily: F.heavy, fontWeight: "400" as const },
       },
     };
   }, [dark, paper]);

@@ -1,7 +1,9 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Surface, Text, useTheme } from "react-native-paper";
 import type { RankedRow } from "@/lib/standings";
+import { FadeIn } from "./motion";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { F } from "@/fonts";
 
 const COLS: { key: keyof RankedRow; label: string; hint: string }[] = [
   { key: "points", label: "P", hint: "Pontos" },
@@ -58,8 +60,8 @@ export function StandingsTable({
             const qualified = i < qualifyCount;
             const champion = championId === r.playerId;
             return (
+              <FadeIn key={r.playerId} index={i}>
               <View
-                key={r.playerId}
                 style={[
                   styles.row,
                   { borderBottomColor: theme.colors.outlineVariant },
@@ -86,7 +88,7 @@ export function StandingsTable({
                 <View style={[styles.name, styles.nameRow]}>
                   <PlayerAvatar name={r.name} size={28} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text variant="bodyLarge" numberOfLines={1} style={{ fontWeight: "600" }}>
+                    <Text variant="bodyLarge" numberOfLines={1} style={{ fontFamily: F.semibold }}>
                       {champion ? "🏆 " : ""}
                       {r.name}
                     </Text>
@@ -101,12 +103,13 @@ export function StandingsTable({
                   <Text
                     key={c.key}
                     variant="bodyLarge"
-                    style={[styles.num, c.key === "points" && { fontWeight: "800", color: theme.colors.primary }]}
+                    style={[styles.num, c.key === "points" && { fontFamily: F.heavy, color: theme.colors.primary }]}
                   >
                     {c.key === "goalDifference" && r.goalDifference > 0 ? `+${r.goalDifference}` : String(r[c.key])}
                   </Text>
                 ))}
               </View>
+              </FadeIn>
             );
           })}
         </View>
@@ -120,7 +123,7 @@ export function StandingsTable({
 
 const styles = StyleSheet.create({
   card: { borderRadius: 16, paddingVertical: 8, overflow: "hidden" },
-  title: { paddingHorizontal: 16, paddingVertical: 8, fontWeight: "700" },
+  title: { paddingHorizontal: 16, paddingVertical: 8, fontFamily: F.displayBold },
   row: {
     flexDirection: "row",
     alignItems: "center",

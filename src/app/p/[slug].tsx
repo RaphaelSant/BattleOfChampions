@@ -12,6 +12,7 @@ import { StatusChip } from "@/components/StatusChip";
 import { type Format, FORMAT_LABELS, type Match, parseSettings } from "@/lib/domain";
 import { computeStandings } from "@/lib/standings";
 import { trophyGold } from "@/theme";
+import { F } from "@/fonts";
 
 type Tab = "standings" | "bracket" | "results";
 
@@ -69,12 +70,12 @@ export default function PublicTournament() {
       <Stack.Screen options={{ title: tournament.name }} />
       <View style={styles.brand}>
         <Image source={require("../../../assets/images/logo.png")} style={{ width: 32, height: 32 }} />
-        <Text variant="labelLarge" style={{ color: theme.colors.primary, fontWeight: "800" }}>
+        <Text variant="labelLarge" style={{ color: theme.colors.primary, fontFamily: F.heavy }}>
           Battle of Champions
         </Text>
       </View>
       <View style={{ gap: 8 }}>
-        <Text variant="headlineMedium" style={{ fontWeight: "900" }}>
+        <Text variant="headlineMedium" style={{ fontFamily: F.heavy }}>
           {tournament.name}
         </Text>
         <View style={styles.row}>
@@ -98,7 +99,7 @@ export default function PublicTournament() {
             <Text variant="labelLarge" style={{ color: theme.colors.onTertiaryContainer }}>
               CAMPEÃO
             </Text>
-            <Text variant="headlineSmall" style={{ fontWeight: "900", color: theme.colors.onTertiaryContainer }}>
+            <Text variant="headlineSmall" style={{ fontFamily: F.heavy, color: theme.colors.onTertiaryContainer }}>
               {champion.name}
             </Text>
           </View>
@@ -146,7 +147,7 @@ export default function PublicTournament() {
       ) : null}
 
       <Surface elevation={0} style={[styles.cta, { backgroundColor: theme.colors.primaryContainer }]}>
-        <Text variant="titleMedium" style={{ fontWeight: "800", color: theme.colors.onPrimaryContainer, flex: 1, minWidth: 200 }}>
+        <Text variant="titleMedium" style={{ fontFamily: F.heavy, color: theme.colors.onPrimaryContainer, flex: 1, minWidth: 200 }}>
           Quer organizar o seu campeonato?
         </Text>
         <Link href="/signup" asChild>

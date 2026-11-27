@@ -3,7 +3,6 @@ import { StyleSheet } from "react-native";
 import { Button, Dialog, Portal, TextInput } from "react-native-paper";
 import { type PlayerInput, useCreatePlayers, useUpdatePlayer } from "@/api/players";
 import type { Player } from "@/lib/domain";
-import { errorMessage } from "@/lib/errors";
 import { useFeedback } from "@/providers/FeedbackProvider";
 
 /** Cadastro/edição de um jogador do elenco. */
@@ -16,7 +15,7 @@ export function PlayerDialog({
   onDismiss: () => void;
   onCreated?: (p: Player) => void;
 }) {
-  const { toast } = useFeedback();
+  const { toast, fail } = useFeedback();
   const create = useCreatePlayers();
   const update = useUpdatePlayer();
   const [form, setForm] = useState<PlayerInput>({ name: "" });
@@ -48,7 +47,7 @@ export function PlayerDialog({
       }
       onDismiss();
     } catch (e) {
-      toast(errorMessage(e));
+      fail(e);
     }
   };
 

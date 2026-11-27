@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { useTheme } from "react-native-paper";
+import { F } from "@/fonts";
 
 export default function AppLayout() {
   const theme = useTheme();
@@ -8,7 +9,7 @@ export default function AppLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: theme.colors.surface },
         headerTintColor: theme.colors.onSurface,
-        headerTitleStyle: { fontWeight: "700" },
+        headerTitleStyle: { fontFamily: F.displayBold },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: theme.colors.background },
         headerBackButtonDisplayMode: "minimal",

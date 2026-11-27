@@ -3,9 +3,11 @@ import { StyleSheet, View } from "react-native";
 import { ProgressBar, SegmentedButtons, Text, useTheme } from "react-native-paper";
 import { knockoutRoundName, type Match } from "@/lib/domain";
 import { MatchCard } from "../MatchCard";
+import { FadeIn } from "../motion";
 import { ScoreDialog } from "../ScoreDialog";
 import { EmptyState } from "../States";
 import type { TournamentData } from "./context";
+import { F } from "@/fonts";
 
 type Filter = "pending" | "finished" | "all";
 
@@ -54,7 +56,12 @@ function buildSections(data: TournamentData, list: Match[]): Section[] {
 
 export function MatchesTab({ data }: { data: TournamentData }) {
   const theme = useTheme();
-  const [filter, setFilter] = useState<Filter>("pending");
+  // abre em "Pendentes" só se houver algum; senão mostra todos
+  const [filter, setFilter] = useState<Filter>(() =>
+    data.matches.some((m) => m.status !== "finished" && m.home_player_id !== null && m.away_player_id !== null)
+      ? "pending"
+      : "all",
+  );
   const [editing, setEditing] = useState<Match | null>(null);
 
   const playable = data.matches.filter((m) => m.home_player_id !== null || m.away_player_id !== null);
@@ -104,8 +111,8 @@ export function MatchesTab({ data }: { data: TournamentData }) {
           description={filter === "pending" ? "Todos os jogos disponíveis já têm resultado." : undefined}
         />
       ) : (
-        sections.map((s) => (
-          <View key={s.key} style={{ gap: 8 }}>
+        sections.map((s, i) => (
+          <FadeIn key={s.key} index={i} style={{ gap: 8 }}>
             <Text variant="titleSmall" style={[styles.sectionTitle, { color: theme.colors.primary }]}>
               {s.title}
             </Text>
@@ -126,7 +133,7 @@ export function MatchesTab({ data }: { data: TournamentData }) {
                 </View>
               ))}
             </View>
-          </View>
+          </FadeIn>
         ))
       )}
 
@@ -150,7 +157,7 @@ export function MatchesTab({ data }: { data: TournamentData }) {
 const styles = StyleSheet.create({
   progressRow: { flexDirection: "row", justifyContent: "space-between" },
   progress: { height: 8, borderRadius: 4 },
-  sectionTitle: { fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.6 },
+  sectionTitle: { fontFamily: F.heavy, textTransform: "uppercase", letterSpacing: 0.6 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
   cell: { padding: 4, flexGrow: 1, flexBasis: 340, maxWidth: "100%" },
 });

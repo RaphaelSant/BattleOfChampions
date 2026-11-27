@@ -3,6 +3,7 @@ import { type LayoutChangeEvent, View } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
 import { Surface, Text, useTheme } from "react-native-paper";
 import type { RankedRow } from "@/lib/standings";
+import { F } from "@/fonts";
 
 /** Pontos e saldo por jogador (barras horizontais lidas de cima para baixo). */
 export function PointsChart({ rows }: { rows: RankedRow[] }) {
@@ -28,7 +29,7 @@ export function PointsChart({ rows }: { rows: RankedRow[] }) {
 
   return (
     <Surface elevation={1} style={{ borderRadius: 16, padding: 16, backgroundColor: theme.colors.surface }}>
-      <Text variant="titleMedium" style={{ fontWeight: "700", marginBottom: 12 }}>
+      <Text variant="titleMedium" style={{ fontFamily: F.displayBold, marginBottom: 12 }}>
         Pontos por jogador
       </Text>
       <View onLayout={onLayout}>

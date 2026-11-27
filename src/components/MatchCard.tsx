@@ -1,10 +1,26 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Icon, Surface, Text, useTheme } from "react-native-paper";
+import { F } from "@/fonts";
 import type { Match } from "@/lib/domain";
+import { Bump, PressableScale } from "./motion";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 export type PlayerLookup = Record<number, { name: string; nickname?: string | null; team_name?: string | null }>;
 
+type MatchLike = Pick<
+  Match,
+  | "home_player_id"
+  | "away_player_id"
+  | "home_goals"
+  | "away_goals"
+  | "home_penalties"
+  | "away_penalties"
+  | "status"
+  | "winner_player_id"
+  | "leg"
+>;
+
+/** Cartão de jogo no estilo placar. Clicável quando recebe `onPress`. */
 export function MatchCard({
   match,
   players,
@@ -12,18 +28,7 @@ export function MatchCard({
   caption,
   dense = false,
 }: {
-  match: Pick<
-    Match,
-    | "home_player_id"
-    | "away_player_id"
-    | "home_goals"
-    | "away_goals"
-    | "home_penalties"
-    | "away_penalties"
-    | "status"
-    | "winner_player_id"
-    | "leg"
-  >;
+  match: MatchLike;
   players: PlayerLookup;
   onPress?: () => void;
   caption?: string;
@@ -35,24 +40,36 @@ export function MatchCard({
   const away = match.away_player_id !== null ? players[match.away_player_id] : undefined;
   const hasPens = finished && match.home_penalties !== null && match.away_penalties !== null;
 
+  // vencedor: no mata-mata vem do banco; nos pontos corridos, pelo placar
+  const winnerId =
+    finished && match.winner_player_id !== null
+      ? match.winner_player_id
+      : finished && match.home_goals !== match.away_goals
+        ? (match.home_goals ?? 0) > (match.away_goals ?? 0)
+          ? match.home_player_id
+          : match.away_player_id
+        : null;
+
   const side = (p: typeof home, id: number | null, align: "left" | "right") => {
-    const isWinner = finished && match.winner_player_id !== null && match.winner_player_id === id;
-    const name = p?.name ?? "A definir";
+    const isWinner = winnerId !== null && winnerId === id;
+    const isLoser = winnerId !== null && winnerId !== id;
     return (
       <View style={[styles.side, align === "right" && styles.sideRight]}>
-        {!dense && p ? <PlayerAvatar name={p.name} size={32} /> : null}
+        {!dense && p ? <PlayerAvatar name={p.name} size={34} /> : null}
         <View style={[styles.nameWrap, align === "right" && { alignItems: "flex-end" }]}>
           <Text
             variant="titleSmall"
             numberOfLines={1}
             style={{
-              fontWeight: isWinner ? "800" : "600",
+              fontFamily: isWinner ? F.heavy : F.display,
+              fontSize: dense ? 15 : 17,
               color: p ? theme.colors.onSurface : theme.colors.onSurfaceVariant,
+              opacity: isLoser ? 0.6 : 1,
               fontStyle: p ? "normal" : "italic",
               textAlign: align,
             }}
           >
-            {name}
+            {p?.name ?? "A definir"}
           </Text>
           {p?.team_name && !dense ? (
             <Text variant="bodySmall" numberOfLines={1} style={{ color: theme.colors.onSurfaceVariant }}>
@@ -64,14 +81,28 @@ export function MatchCard({
     );
   };
 
-  const content = (
+  const winnerSide = winnerId === null ? null : winnerId === match.home_player_id ? "home" : "away";
+
+  const card = (
     <Surface
-      elevation={1}
+      elevation={finished ? 1 : 0}
       style={[
         styles.card,
-        { backgroundColor: theme.colors.surface, borderColor: finished ? "transparent" : theme.colors.outlineVariant },
+        {
+          backgroundColor: theme.colors.surface,
+          borderColor: finished ? "transparent" : theme.colors.outlineVariant,
+        },
       ]}
     >
+      {winnerSide ? (
+        <View
+          style={[
+            styles.winnerBar,
+            winnerSide === "home" ? { left: 0 } : { right: 0 },
+            { backgroundColor: theme.colors.primary },
+          ]}
+        />
+      ) : null}
       {caption ? (
         <Text variant="labelSmall" style={[styles.caption, { color: theme.colors.onSurfaceVariant }]}>
           {caption}
@@ -79,52 +110,70 @@ export function MatchCard({
       ) : null}
       <View style={styles.row}>
         {side(home, match.home_player_id, "left")}
-        <View
-          style={[
-            styles.score,
-            { backgroundColor: finished ? theme.colors.primaryContainer : theme.colors.surfaceVariant },
-          ]}
-        >
-          {finished ? (
-            <>
-              <Text variant="titleMedium" style={[styles.scoreText, { color: theme.colors.onPrimaryContainer }]}>
-                {match.home_goals} × {match.away_goals}
-              </Text>
-              {hasPens ? (
-                <Text variant="labelSmall" style={{ color: theme.colors.onPrimaryContainer }}>
-                  pên. {match.home_penalties}–{match.away_penalties}
+        <Bump value={`${match.home_goals}-${match.away_goals}-${match.status}`}>
+          <View
+            style={[
+              styles.score,
+              { backgroundColor: finished ? theme.colors.inverseSurface : theme.colors.surfaceVariant },
+            ]}
+          >
+            {finished ? (
+              <>
+                <Text style={[styles.scoreText, { color: theme.colors.inverseOnSurface }]}>
+                  {match.home_goals}
+                  <Text style={[styles.scoreSep, { color: theme.colors.inverseOnSurface }]}> – </Text>
+                  {match.away_goals}
                 </Text>
-              ) : null}
-            </>
-          ) : (
-            <Icon source="soccer" size={18} color={theme.colors.onSurfaceVariant} />
-          )}
-        </View>
+                {hasPens ? (
+                  <Text style={[styles.pens, { color: theme.colors.inverseOnSurface }]}>
+                    pên. {match.home_penalties}–{match.away_penalties}
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <View style={styles.vs}>
+                <Icon source={onPress ? "plus-circle-outline" : "soccer"} size={16} color={theme.colors.onSurfaceVariant} />
+                <Text style={[styles.vsText, { color: theme.colors.onSurfaceVariant }]}>{onPress ? "Placar" : "vs"}</Text>
+              </View>
+            )}
+          </View>
+        </Bump>
         {side(away, match.away_player_id, "right")}
       </View>
     </Surface>
   );
 
-  if (!onPress) return content;
+  if (!onPress) return card;
+  const label = `${home?.name ?? "A definir"} contra ${away?.name ?? "A definir"}${
+    finished ? `, ${match.home_goals} a ${match.away_goals}. Toque para editar` : ". Toque para lançar o placar"
+  }`;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${home?.name ?? "A definir"} contra ${away?.name ?? "A definir"}${finished ? `, ${match.home_goals} a ${match.away_goals}` : ", lançar placar"}`}
-      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
-    >
-      {content}
-    </Pressable>
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+      {card}
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1 },
-  caption: { marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.6 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  card: { borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, overflow: "hidden" },
+  winnerBar: { position: "absolute", top: 0, bottom: 0, width: 4 },
+  caption: { marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.8, fontFamily: F.semibold },
+  row: { flexDirection: "row", alignItems: "center", gap: 10 },
   side: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 },
   sideRight: { flexDirection: "row-reverse" },
   nameWrap: { flex: 1, minWidth: 0 },
-  score: { minWidth: 72, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, alignItems: "center" },
-  scoreText: { fontWeight: "800", fontVariant: ["tabular-nums"] },
+  score: {
+    minWidth: 78,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 40,
+  },
+  scoreText: { fontFamily: F.heavy, fontSize: 24, lineHeight: 28, fontVariant: ["tabular-nums"] },
+  scoreSep: { fontFamily: F.display, fontSize: 18 },
+  pens: { fontFamily: F.semibold, fontSize: 10, letterSpacing: 0.4, opacity: 0.85 },
+  vs: { alignItems: "center" },
+  vsText: { fontFamily: F.semibold, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.8 },
 });

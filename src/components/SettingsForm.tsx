@@ -3,13 +3,14 @@ import { HelperText, SegmentedButtons, Switch, Text, useTheme } from "react-nati
 import type { Format, TournamentSettings } from "@/lib/domain";
 import { validateGroupsSetup } from "@/lib/fixtures/groups";
 import { canHaveThirdPlace } from "@/lib/fixtures/knockout";
+import { F } from "@/fonts";
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   const theme = useTheme();
   return (
     <View style={styles.row}>
       <View style={{ flex: 1, minWidth: 180 }}>
-        <Text variant="bodyLarge" style={{ fontWeight: "600" }}>
+        <Text variant="bodyLarge" style={{ fontFamily: F.semibold }}>
           {label}
         </Text>
         {hint ? (

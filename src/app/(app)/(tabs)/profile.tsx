@@ -10,11 +10,12 @@ import { supabase } from "@/lib/supabase";
 import { useThemePreference } from "@/providers/AppProviders";
 import { useAuth } from "@/providers/AuthProvider";
 import { useFeedback } from "@/providers/FeedbackProvider";
+import { F } from "@/fonts";
 
 export default function ProfileScreen() {
   const theme = useTheme();
   const { session } = useAuth();
-  const { toast, confirm } = useFeedback();
+  const { toast, confirm, fail } = useFeedback();
   const { preference, setPreference } = useThemePreference();
   const profile = useProfile();
   const update = useUpdateProfile();
@@ -31,7 +32,7 @@ export default function ProfileScreen() {
   }
 
   const saveName = () =>
-    update.mutate(name, { onSuccess: () => toast("Nome atualizado."), onError: (e) => toast(errorMessage(e)) });
+    update.mutate(name, { onSuccess: () => toast("Nome atualizado."), onError: (e) => fail(e) });
 
   const savePassword = async () => {
     setPwdError(null);
@@ -56,7 +57,7 @@ export default function ProfileScreen() {
     <Screen maxWidth={640}>
       <View style={{ alignItems: "center", gap: 8, paddingVertical: 8 }}>
         <PlayerAvatar name={profile.data?.display_name ?? "?"} size={72} />
-        <Text variant="titleLarge" style={{ fontWeight: "800" }}>
+        <Text variant="titleLarge" style={{ fontFamily: F.heavy }}>
           {profile.data?.display_name}
         </Text>
         <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
@@ -65,7 +66,7 @@ export default function ProfileScreen() {
       </View>
 
       <Surface elevation={1} style={card}>
-        <Text variant="titleMedium" style={{ fontWeight: "700" }}>
+        <Text variant="titleMedium" style={{ fontFamily: F.displayBold }}>
           Seu nome
         </Text>
         <TextInput mode="outlined" label="Nome de exibição" value={name} onChangeText={setName} maxLength={60} />
@@ -81,7 +82,7 @@ export default function ProfileScreen() {
       </Surface>
 
       <Surface elevation={1} style={card}>
-        <Text variant="titleMedium" style={{ fontWeight: "700" }}>
+        <Text variant="titleMedium" style={{ fontFamily: F.displayBold }}>
           Aparência
         </Text>
         <SegmentedButtons
@@ -96,7 +97,7 @@ export default function ProfileScreen() {
       </Surface>
 
       <Surface elevation={1} style={card}>
-        <Text variant="titleMedium" style={{ fontWeight: "700" }}>
+        <Text variant="titleMedium" style={{ fontFamily: F.displayBold }}>
           Alterar senha
         </Text>
         <TextInput mode="outlined" label="Nova senha" secureTextEntry value={password} onChangeText={setPassword} />
@@ -126,7 +127,7 @@ export default function ProfileScreen() {
       <Surface elevation={1} style={[card, { padding: 0 }]}>
         <List.Item
           title="Sair"
-          titleStyle={{ color: theme.colors.error, fontWeight: "600" }}
+          titleStyle={{ color: theme.colors.error, fontFamily: F.semibold }}
           left={(p) => <List.Icon {...p} icon="logout" color={theme.colors.error} />}
           onPress={signOut}
         />
