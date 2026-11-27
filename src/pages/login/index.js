@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { auth } from "../../firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { supabase } from "../../supabase";
 import Swal from "sweetalert2"; // Importando o SweetAlert2
 import Logo from "../../components/assets/logo.png";
 
@@ -11,8 +10,9 @@ const Login = () => {
 
     const handleLogin = () => {
         setLoading(true); // Inicia o loading ao clicar no botão
-        signInWithEmailAndPassword(auth, email, password)
-            .then((userCredential) => {
+        supabase.auth.signInWithPassword({ email, password })
+            .then(({ error }) => {
+                if (error) throw error;
                 // Exibe o SweetAlert2 de sucesso
                 Swal.fire({
                     title: 'Login realizado com sucesso!',

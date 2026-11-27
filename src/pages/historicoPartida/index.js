@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { collection, getDocs, doc, updateDoc, increment } from "firebase/firestore";
-import { db } from "../../firebase";
+import { listMatches, saveMatchResult } from "../../services/torneio";
 import Swal from "sweetalert2";
 import Navbar from "../../components/navbar";
 import Loading from "../../components/assets/loading.gif";
@@ -21,11 +20,7 @@ const HistoricoPartidas = () => {
     const fetchHistorico = async () => {
         setLoading(true); // Inicia o spinner
         try {
-            const querySnapshot = await getDocs(collection(db, "matches"));
-            const partidasList = [];
-            querySnapshot.forEach((doc) => {
-                partidasList.push({ id: doc.id, ...doc.data() });
-            });
+            const partidasList = await listMatches();
 
             // Filtra apenas as partidas com resultado definido (onde result não é "pending")
             const partidasFinalizadas = partidasList.filter((match) => match.result !== "pending");
@@ -125,41 +120,6 @@ const HistoricoPartidas = () => {
         }
     }, [historico, renderizarGrafico]);
 
-    // Função para resetar os resultados de todos os players
-    const resetPlayerStats = async () => {
-        const playersRef = collection(db, "players");
-        const querySnapshot = await getDocs(playersRef);
-
-        // Para cada jogador, zerar as estatísticas
-        querySnapshot.forEach(async (playerDoc) => {
-            const playerRef = doc(playersRef, playerDoc.id);
-            await updateDoc(playerRef, {
-                wins: 0,
-                losses: 0,
-                draws: 0,
-                goalsFor: 0,
-                goalsAgainst: 0,
-                goalDifference: 0,
-                points: 0,
-            });
-        });
-    };
-
-    // Função para recalcular as estatísticas com base nas partidas
-    const recalculateStats = async () => {
-        const matchesRef = collection(db, "matches");
-        const querySnapshot = await getDocs(matchesRef);
-
-        // Para cada partida, atualizar as estatísticas dos jogadores envolvidos
-        querySnapshot.forEach(async (matchDoc) => {
-            const match = matchDoc.data();
-            const { player1Goals, player2Goals, idPlayer1, idPlayer2 } = match;
-
-            // Atualizar as estatísticas de ambos os jogadores com base na partida
-            await updatePlayerStats(idPlayer1, idPlayer2, player1Goals, player2Goals);
-        });
-    };
-
     // Função para agrupar partidas por turno
     const groupByTurn = (matches) => {
         return matches.reduce((acc, match) => {
@@ -170,33 +130,6 @@ const HistoricoPartidas = () => {
             acc[turno].push(match);
             return acc;
         }, {});
-    };
-
-    // Função para calcular e atualizar as estatísticas dos jogadores
-    const updatePlayerStats = async (player1Id, player2Id, player1Goals, player2Goals) => {
-        const playersRef = collection(db, "players");
-
-        const player1Ref = doc(playersRef, player1Id);
-        await updateDoc(player1Ref, {
-            goalsFor: increment(player1Goals),
-            goalsAgainst: increment(player2Goals),
-            goalDifference: increment(player1Goals - player2Goals),
-            wins: increment(player1Goals > player2Goals ? 1 : 0),
-            losses: increment(player1Goals < player2Goals ? 1 : 0),
-            draws: increment(player1Goals === player2Goals ? 1 : 0),
-            points: increment(player1Goals > player2Goals ? 3 : player1Goals < player2Goals ? 0 : 1),
-        });
-
-        const player2Ref = doc(playersRef, player2Id);
-        await updateDoc(player2Ref, {
-            goalsFor: increment(player2Goals),
-            goalsAgainst: increment(player1Goals),
-            goalDifference: increment(player2Goals - player1Goals),
-            wins: increment(player2Goals > player1Goals ? 1 : 0),
-            losses: increment(player2Goals < player1Goals ? 1 : 0),
-            draws: increment(player2Goals === player1Goals ? 1 : 0),
-            points: increment(player2Goals > player1Goals ? 3 : player2Goals < player1Goals ? 0 : 1),
-        });
     };
 
     const handleEditMatch = (match) => {
@@ -219,26 +152,9 @@ const HistoricoPartidas = () => {
                 }
             });
 
-            const { id, player1, player2 } = editMatch;
-
             try {
-                // Atualizar a partida no Firebase antes de recalcular as estatísticas
-                const matchRef = doc(db, "matches", id);
-                await updateDoc(matchRef, {
-                    player1Goals: editMatch.player1Goals,
-                    player2Goals: editMatch.player2Goals,
-                    result: editMatch.player1Goals > editMatch.player2Goals
-                        ? player1
-                        : editMatch.player1Goals < editMatch.player2Goals
-                            ? player2
-                            : "EMPATE",
-                });
-
-                // Resetar as estatísticas de todos os jogadores
-                await resetPlayerStats();
-
-                // Recalcular as estatísticas após zerar
-                await recalculateStats();
+                // A classificação é recalculada automaticamente no banco (view player_standings)
+                await saveMatchResult(editMatch.id, editMatch.player1Goals, editMatch.player2Goals);
 
                 // Após salvar, fecha o modal e mostra a confirmação
                 Swal.close(); // Fecha o SweetAlert

@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from "react";
-import { auth, db, signOut, doc, getDoc, collection, deleteDoc, getDocs } from "../../firebase";
+import React from "react";
+import { supabase } from "../../supabase";
+import { resetTournament } from "../../services/torneio";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import Logo from "../assets/logo.png";
 import Swal from "sweetalert2"; // Importando o SweetAlert
 import Loading from "../assets/loading.gif";
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth"; // Importando updatePassword
 import { BsPersonFillAdd } from "react-icons/bs";
 import { FaWandMagicSparkles } from "react-icons/fa6";
 import { HiSearchCircle } from "react-icons/hi";
@@ -13,23 +13,7 @@ import { TbViewfinder } from "react-icons/tb";
 import { GiPodiumWinner } from "react-icons/gi";
 
 const Navbar = () => {
-    const [userName, setUserName] = useState(null);
     const navigate = useNavigate();
-
-    useEffect(() => {
-        const user = auth.currentUser;
-        if (user) {
-            const getUserData = async () => {
-                const userDoc = doc(db, "usuarios", user.uid);
-                const userSnap = await getDoc(userDoc);
-                if (userSnap.exists()) {
-                    setUserName(userSnap.data().nome);
-                }
-            };
-            getUserData();
-            // console.log(userName);
-        }
-    }, [userName]);
 
     const handleLogout = () => {
         Swal.fire({
@@ -46,8 +30,9 @@ const Navbar = () => {
             buttonsStyling: false,
         }).then((result) => {
             if (result.isConfirmed) {
-                signOut(auth)
-                    .then(() => {
+                supabase.auth.signOut()
+                    .then(({ error }) => {
+                        if (error) throw error;
                         navigate("/"); // Redireciona para a página de login
                     })
                     .catch((error) => {
@@ -96,19 +81,31 @@ const Navbar = () => {
                     return false;
                 }
 
-                const user = auth.currentUser;
-                if (user && currentPassword) {
-                    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+                const changePassword = async () => {
+                    const { data: { user } } = await supabase.auth.getUser();
+                    if (!user) {
+                        Swal.showValidationMessage("Sessão expirada. Faça login novamente.");
+                        return false;
+                    }
 
-                    return reauthenticateWithCredential(user, credential).then(() => {
-                        // Atualiza a senha do usuário
-                        return updatePassword(user, newPassword); // Aqui usamos a função updatePassword corretamente
-                    }).catch((error) => {
-                        Swal.showValidationMessage("Senha atual incorreta.");
-                        throw error;
+                    // Confirma a senha atual antes de trocar
+                    const { error: signInError } = await supabase.auth.signInWithPassword({
+                        email: user.email,
+                        password: currentPassword,
                     });
-                }
-                return false;
+                    if (signInError) {
+                        Swal.showValidationMessage("Senha atual incorreta.");
+                        return false;
+                    }
+
+                    const { error } = await supabase.auth.updateUser({ password: newPassword });
+                    if (error) {
+                        Swal.showValidationMessage(error.message);
+                        return false;
+                    }
+                    return true;
+                };
+                return changePassword();
             }
         }).then((result) => {
             if (result.isConfirmed) {
@@ -166,18 +163,8 @@ const Navbar = () => {
                     }
                 });
 
-                const matchesSnapshot = await getDocs(collection(db, "matches"));
-                const deleteMatchesPromises = matchesSnapshot.docs.map(async (docSnap) => {
-                    await deleteDoc(doc(db, "matches", docSnap.id));
-                });
-
-                const playersSnapshot = await getDocs(collection(db, "players"));
-                const deletePlayersPromises = playersSnapshot.docs.map(async (docSnap) => {
-                    await deleteDoc(doc(db, "players", docSnap.id));
-                });
-
-                await Promise.all(deleteMatchesPromises);
-                await Promise.all(deletePlayersPromises);
+                // Apaga partidas e jogadores numa única transação no banco
+                await resetTournament();
 
                 await swalWithBootstrapButtons.fire({
                     title: "Sistema Resetado!",

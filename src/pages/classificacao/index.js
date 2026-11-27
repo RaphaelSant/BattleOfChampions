@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "../../firebase";
+import { listPlayers } from "../../services/torneio";
 import Navbar from "../../components/navbar";
 import Breadcrumb from "../../components/breadcrumb";
 import Footer from "../../components/footer";
@@ -15,11 +14,7 @@ const Classificacao = () => {
 
     const fetchPlayers = async () => {
         try {
-            const querySnapshot = await getDocs(collection(db, "players"));
-            const playersList = [];
-            querySnapshot.forEach((doc) => {
-                playersList.push({ id: doc.id, ...doc.data() });
-            });
+            const playersList = await listPlayers();
 
             playersList.sort((a, b) => {
                 if (b.points === a.points) {
@@ -37,22 +32,8 @@ const Classificacao = () => {
         }
     };
 
-    const fetchMatches = async () => {
-        try {
-            const querySnapshot = await getDocs(collection(db, "matches"));
-            const matchesList = [];
-            querySnapshot.forEach((doc) => {
-                matchesList.push(doc.data());
-            });
-            // setMatches(matchesList); // Puxa o todas as partidas
-        } catch (error) {
-            console.error("Erro ao buscar partidas:", error);
-        }
-    };
-
     useEffect(() => {
         fetchPlayers();
-        fetchMatches();
     }, []);
 
     // Gerar o gráfico no ECharts quando os jogadores são carregados

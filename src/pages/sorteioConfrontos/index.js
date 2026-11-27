@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { getDocs, collection, addDoc } from "firebase/firestore";
-import { db } from "../../firebase";
+import { listPlayers, hasMatches, createMatches } from "../../services/torneio";
 import Navbar from "../../components/navbar";
 import Swal from "sweetalert2";
 import Loading from "../../components/assets/loading.gif";  // A imagem do spinner
@@ -15,11 +14,7 @@ const SorteioConfrontos = () => {
     const fetchPlayers = async () => {
         setLoading(true); // Inicia o carregamento
         try {
-            const querySnapshot = await getDocs(collection(db, "players"));
-            const playersList = [];
-            querySnapshot.forEach((doc) => {
-                playersList.push({ id: doc.id, ...doc.data() });
-            });
+            const playersList = await listPlayers();
             setPlayers(playersList);
         } catch (error) {
             Swal.fire({
@@ -69,35 +64,8 @@ const SorteioConfrontos = () => {
         return [...firstTurnRounds, ...secondTurnRounds];
     }, []);
 
-    const saveMatch = async (player1, player2, roundIndex, turno) => {
-        try {
-            if (player1.name === "Fictício" || player2.name === "Fictício") {
-                return;
-            }
-
-            await addDoc(collection(db, "matches"), {
-                player1: player1.name,
-                idPlayer1: player1.id,
-                player2: player2.name,
-                idPlayer2: player2.id,
-                round: roundIndex,
-                turno: turno,
-                player1Goals: 0,
-                player2Goals: 0,
-                result: "pending",
-            });
-        } catch (error) {
-            console.error("Erro ao salvar o confronto:", error);
-        }
-    };
-
-    const checkIfMatchesExist = async () => {
-        const querySnapshot = await getDocs(collection(db, "matches"));
-        return !querySnapshot.empty;
-    };
-
     const saveAllMatches = async () => {
-        const matchesExist = await checkIfMatchesExist();
+        const matchesExist = await hasMatches();
         if (matchesExist) {
             Swal.fire({
                 icon: "warning",
@@ -129,36 +97,31 @@ const SorteioConfrontos = () => {
 
         setLoading(true); // Inicia o carregamento
 
-        let matchesSavedCount = 0;
-        const totalMatches = rounds.reduce((acc, round) => acc + round.length, 0);
-
         const firstTurnRounds = rounds.slice(0, rounds.length / 2);
-        const secondTurnRounds = rounds.slice(rounds.length / 2);
+        const isReal = (match) => match[0].id !== "fictitious" && match[1].id !== "fictitious";
 
-        // Salvar confrontos do primeiro turno
-        for (const [roundIndex, round] of firstTurnRounds.entries()) {
-            for (const match of round) {
-                if (match[0].name !== "Fictício" && match[1].name !== "Fictício") {
-                    await saveMatch(match[0], match[1], roundIndex, 1);
-                    matchesSavedCount += 1;
-                }
-            }
-        }
+        // Monta todos os confrontos (turno 1 e turno 2) e salva de uma só vez
+        const newMatches = rounds.flatMap((round, roundIndex) =>
+            round.filter(isReal).map((match) => ({
+                idPlayer1: match[0].id,
+                idPlayer2: match[1].id,
+                round: roundIndex,
+                turno: roundIndex < firstTurnRounds.length ? 1 : 2,
+            }))
+        );
 
-        // Salvar confrontos do segundo turno
-        for (const [roundIndex, round] of secondTurnRounds.entries()) {
-            for (const match of round) {
-                if (match[0].name !== "Fictício" && match[1].name !== "Fictício") {
-                    await saveMatch(match[0], match[1], roundIndex + firstTurnRounds.length, 2);
-                    matchesSavedCount += 1;
-                }
-            }
+        let saved = false;
+        try {
+            await createMatches(newMatches);
+            saved = true;
+        } catch (error) {
+            console.error("Erro ao salvar os confrontos:", error);
         }
 
         setLoading(false); // Finaliza o carregamento
         loadingAlert.close(); // Fecha o SweetAlert de carregamento
 
-        if (matchesSavedCount === totalMatches) {
+        if (saved) {
             Swal.fire({
                 icon: "success",
                 title: "Confrontos Salvos!",
@@ -173,7 +136,7 @@ const SorteioConfrontos = () => {
             Swal.fire({
                 icon: "error",
                 title: "Erro!",
-                text: "Alguns confrontos não foram salvos.",
+                text: "Não foi possível salvar os confrontos. Tente novamente.",
             });
         }
     };

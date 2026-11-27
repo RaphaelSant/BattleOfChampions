@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { doc, setDoc, getDocs, deleteDoc, collection } from "firebase/firestore";
-import { db } from "../../firebase";
+import { listPlayers, createPlayer, deletePlayer as deletePlayerDb } from "../../services/torneio";
 import Navbar from "../../components/navbar";
 import Swal from 'sweetalert2';
 import Loading from "../../components/assets/loading.gif";  // A imagem do spinner
@@ -37,23 +36,9 @@ const CadastroJogadores = () => {
             allowEscapeKey: false // Impede fechar ao pressionar ESC
         });
 
-        // Gerar um ID único para cada jogador
-        const userId = name.toLowerCase().replace(/\s+/g, "_") + "_" + new Date().toISOString();
-        const playerData = {
-            name: name.toUpperCase(),
-            wins: 0,
-            losses: 0,
-            draws: 0,
-            goalsFor: 0,
-            goalsAgainst: 0,
-            goalDifference: 0,
-            points: 0,
-        };
-
         try {
-            // Cria o jogador no Firestore
-            const playerRef = doc(db, "players", userId);
-            await setDoc(playerRef, playerData);
+            // Cria o jogador no Supabase (as estatísticas são calculadas pelo banco)
+            await createPlayer(name);
 
             // Exibe a mensagem de sucesso após salvar o jogador
             Swal.fire({
@@ -113,8 +98,7 @@ const CadastroJogadores = () => {
         if (result.isConfirmed) {
             try {
                 setLoading(true); // Inicia o carregamento (spinner)
-                const playerRef = doc(db, "players", userId);
-                await deleteDoc(playerRef);
+                await deletePlayerDb(userId);
 
                 // Exibe mensagem de sucesso com SweetAlert2
                 Swal.fire({
@@ -155,11 +139,7 @@ const CadastroJogadores = () => {
     const fetchPlayers = async () => {
         setLoading(true); // Inicia o carregamento (spinner)
         try {
-            const querySnapshot = await getDocs(collection(db, "players"));
-            const playersList = [];
-            querySnapshot.forEach((doc) => {
-                playersList.push({ id: doc.id, ...doc.data() });
-            });
+            const playersList = await listPlayers();
             setPlayers(playersList); // Atualiza a lista de jogadores
         } catch (error) {
             console.error("Erro ao buscar jogadores:", error);

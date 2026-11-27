@@ -72,40 +72,22 @@ O sistema possui duas interfaces principais:
 
 - ⚛️ React (Web)
 - 📱 React Native (Mobile)
-- 🔥 Firebase (Backend)
-  - 🔐 Authentication
-  - 💾 Firestore
+- ⚡ Supabase (Backend)
+  - 🔐 Supabase Auth
+  - 💾 Postgres (com Row Level Security)
 
 ## 📊 Estrutura do Banco de Dados
 
-### 📝 Coleção 'matches'
-```javascript
-{
-    idPlayer1: string,
-    idPlayer2: string,
-    player1: string,
-    player1Goals: number,
-    player2: string,
-    player2Goals: number,
-    result: string,
-    round: number,
-    turno: number
-}
-```
+O schema completo está em `supabase/migrations/`.
 
-### 👥 Coleção 'players'
-```javascript
-{
-    draws: number,
-    goalDifference: number,
-    goalsAgainst: number,
-    goalsFor: number,
-    losses: number,
-    name: string,
-    points: number,
-    wins: number
-}
-```
+| Tabela / View | Descrição |
+|---|---|
+| `players` | Jogadores (`id`, `name`) |
+| `matches` | Confrontos (`player1_id`, `player2_id`, `player1_goals`, `player2_goals`, `result`, `round`, `turno`) |
+| `player_standings` | View com a classificação (vitórias, empates, derrotas, gols, saldo e pontos), calculada a partir das partidas já jogadas |
+
+`result` assume `pending`, `win`, `loss` ou `draw` (do ponto de vista do `player1`).
+O reset do torneio é feito pela função `reset_tournament()`.
 
 ## ⚙️ Configuração
 
@@ -114,16 +96,14 @@ O sistema possui duas interfaces principais:
 ```bash
 npm install
 ```
-3. Configure as variáveis de ambiente no arquivo `.env`:
+3. Aplique a migration de `supabase/migrations/` no projeto Supabase (SQL Editor, MCP ou `supabase db push`).
+4. Crie os usuários em **Authentication > Users** no painel do Supabase e desative novos cadastros em **Authentication > Sign In / Providers**.
+5. Copie `.env.example` para `.env` e preencha:
 ```
-REACT_APP_FIREBASE_API_KEY=
-REACT_APP_FIREBASE_AUTH_DOMAIN=
-REACT_APP_FIREBASE_PROJECT_ID=
-REACT_APP_FIREBASE_STORAGE_BUCKET=
-REACT_APP_FIREBASE_MESSAGING_SENDER_ID=
-REACT_APP_FIREBASE_APP_ID=
+REACT_APP_SUPABASE_URL=
+REACT_APP_SUPABASE_PUBLISHABLE_KEY=
 ```
-4. Execute o projeto:
+6. Execute o projeto:
 ```bash
 npm start
 ```
@@ -133,7 +113,7 @@ npm start
 ### 👨‍💻 Desenvolvimento
 - Node.js
 - NPM ou Yarn
-- Firebase CLI
+- Projeto no Supabase
 
 ### 👥 Usuários
 - 🌐 Web: Navegador moderno

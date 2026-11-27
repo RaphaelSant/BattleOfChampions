@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { doc, getDocs, updateDoc, collection, getDoc } from "firebase/firestore";
-import { db } from "../../firebase";
+import { listMatches, saveMatchResult as saveMatchResultDb } from "../../services/torneio";
 import Navbar from "../../components/navbar";
 import Swal from "sweetalert2";
 import Loading from "../../components/assets/loading.gif";
@@ -42,11 +41,7 @@ const InserirResultados = () => {
     const fetchMatches = useCallback(async () => {
         setIsLoading(true);
         try {
-            const querySnapshot = await getDocs(collection(db, "matches"));
-            const matchesList = [];
-            querySnapshot.forEach((doc) => {
-                matchesList.push({ id: doc.id, ...doc.data() });
-            });
+            const matchesList = await listMatches();
 
             const pendingMatches = matchesList.filter((match) => match.result === "pending");
             const groupedMatches = groupMatchesByTurnAndRound(pendingMatches);
@@ -128,20 +123,8 @@ const InserirResultados = () => {
             });
 
             try {
-                const matchRef = doc(db, "matches", currentMatch.id);
-                const result = matchResults.player1Goals === matchResults.player2Goals
-                    ? "draw"
-                    : matchResults.player1Goals > matchResults.player2Goals
-                        ? "win"
-                        : "loss";
-
-                await updateDoc(matchRef, {
-                    player1Goals: matchResults.player1Goals,
-                    player2Goals: matchResults.player2Goals,
-                    result: result,
-                });
-
-                await updatePlayerStats(currentMatch.idPlayer1, currentMatch.idPlayer2, matchResults.player1Goals, matchResults.player2Goals);
+                // A classificação é calculada automaticamente no banco (view player_standings)
+                await saveMatchResultDb(currentMatch.id, matchResults.player1Goals, matchResults.player2Goals);
 
                 Swal.fire({
                     icon: "success",
@@ -166,57 +149,6 @@ const InserirResultados = () => {
             } finally {
                 setIsLoading(false);  // Desativa o spinner
             }
-        }
-    };
-
-    const updatePlayerStats = async (player1, player2, player1Goals, player2Goals) => {
-        try {
-            const player1Ref = doc(db, "players", player1);
-            const player1Doc = await getDoc(player1Ref);
-            const player1Data = player1Doc.data();
-            const updatedPlayer1 = {
-                ...player1Data,
-                goalsFor: player1Data.goalsFor += Number(player1Goals),
-                goalsAgainst: player1Data.goalsAgainst += Number(player2Goals),
-                goalDifference: player1Data.goalDifference += (Number(player1Goals) - Number(player2Goals)),
-            };
-
-            if (player1Goals > player2Goals) {
-                updatedPlayer1.wins = player1Data.wins + 1;
-                updatedPlayer1.points = player1Data.points + 3;
-            } else if (player1Goals < player2Goals) {
-                updatedPlayer1.losses = player1Data.losses + 1;
-            } else {
-                updatedPlayer1.draws = player1Data.draws + 1;
-                updatedPlayer1.points = player1Data.points + 1;
-            }
-
-            await updateDoc(player1Ref, updatedPlayer1);
-
-            const player2Ref = doc(db, "players", player2);
-            const player2Doc = await getDoc(player2Ref);
-            const player2Data = player2Doc.data();
-            const updatedPlayer2 = {
-                ...player2Data,
-                goalsFor: player2Data.goalsFor += Number(player2Goals),
-                goalsAgainst: player2Data.goalsAgainst += Number(player1Goals),
-                goalDifference: player2Data.goalDifference += (Number(player2Goals) - Number(player1Goals)),
-            };
-
-            if (player2Goals > player1Goals) {
-                updatedPlayer2.wins = player2Data.wins + 1;
-                updatedPlayer2.points = player2Data.points + 3;
-            } else if (player2Goals < player1Goals) {
-                updatedPlayer2.losses = player2Data.losses + 1;
-            } else {
-                updatedPlayer2.draws = player2Data.draws + 1;
-                updatedPlayer2.points = player2Data.points + 1;
-            }
-
-            await updateDoc(player2Ref, updatedPlayer2);
-        } catch (error) {
-            console.error("Erro ao atualizar estatísticas dos jogadores:", error);
-            setError("Erro ao atualizar as estatísticas dos jogadores.");
         }
     };
 
