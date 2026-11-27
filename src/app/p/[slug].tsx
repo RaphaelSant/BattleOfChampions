@@ -1,6 +1,6 @@
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { Button, Chip, Icon, Surface, Text, useTheme } from "react-native-paper";
 import { usePublicTournament } from "@/api/members";
 import { BracketView } from "@/components/BracketView";
@@ -10,11 +10,15 @@ import { StandingsTable } from "@/components/StandingsTable";
 import { EmptyState, ErrorView, LoadingView } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { type Format, FORMAT_LABELS, type Match, parseSettings } from "@/lib/domain";
+import { form } from "@/lib/reports/tournament";
 import { computeStandings } from "@/lib/standings";
+import { PageTitle } from "@/components/PageTitle";
+import { TabBar } from "@/components/TabBar";
+import { ReportTab } from "@/components/tournament/ReportTab";
 import { trophyGold } from "@/theme";
 import { F } from "@/fonts";
 
-type Tab = "standings" | "bracket" | "results";
+type Tab = "standings" | "bracket" | "results" | "report";
 
 /** Página pública (sem login) de um torneio compartilhado. */
 export default function PublicTournament() {
@@ -36,7 +40,9 @@ export default function PublicTournament() {
       .filter((m) => m.status === "finished")
       .sort((a, b) => (b.played_at ?? "").localeCompare(a.played_at ?? ""))
       .slice(0, 10);
-    return { settings, format, matches, lookup, ranking, recent };
+    const table = matches.filter((m) => m.stage === "league" || m.stage === "group");
+    const forms = Object.fromEntries(data.players.map((p) => [p.id, form(table, p.id, 5)]));
+    return { settings, format, matches, lookup, ranking, recent, forms };
   }, [data]);
 
   const [tab, setTab] = useState<Tab | null>(null);
@@ -68,6 +74,7 @@ export default function PublicTournament() {
   return (
     <Screen edges={["top", "bottom", "left", "right"]}>
       <Stack.Screen options={{ title: tournament.name }} />
+      <PageTitle title={tournament.name} />
       <View style={styles.brand}>
         <Image source={require("../../../assets/images/logo.png")} style={{ width: 32, height: 32 }} />
         <Text variant="labelLarge" style={{ color: theme.colors.primary, fontFamily: F.heavy }}>
@@ -106,21 +113,16 @@ export default function PublicTournament() {
         </Surface>
       ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {hasTable ? (
-          <Chip selected={current === "standings"} icon="format-list-numbered" onPress={() => setTab("standings")}>
-            Classificação
-          </Chip>
-        ) : null}
-        {hasBracket ? (
-          <Chip selected={current === "bracket"} icon="tournament" onPress={() => setTab("bracket")}>
-            Chaveamento
-          </Chip>
-        ) : null}
-        <Chip selected={current === "results"} icon="soccer" onPress={() => setTab("results")}>
-          Últimos resultados
-        </Chip>
-      </ScrollView>
+      <TabBar
+        value={current}
+        onChange={(v) => setTab(v as Tab)}
+        items={[
+          ...(hasTable ? [{ value: "standings", label: "Classificação", icon: "format-list-numbered" }] : []),
+          ...(hasBracket ? [{ value: "bracket", label: "Chaveamento", icon: "tournament" }] : []),
+          { value: "report", label: "Relatório", icon: "chart-box-outline" },
+          { value: "results", label: "Últimos resultados", icon: "soccer" },
+        ]}
+      />
 
       {current === "standings"
         ? Object.entries(view.ranking).map(([label, rows]) => (
@@ -130,10 +132,22 @@ export default function PublicTournament() {
               rows={rows}
               qualifyCount={view.format === "groups_knockout" ? view.settings.qualifiers_per_group : 0}
               championId={view.format === "groups_knockout" ? null : tournament.champion_player_id}
+              form={view.forms}
             />
           ))
         : null}
       {current === "bracket" ? <BracketView matches={view.matches} players={view.lookup} /> : null}
+      {current === "report" ? (
+        <ReportTab
+          format={view.format}
+          settings={view.settings}
+          matches={view.matches}
+          participants={data.players}
+          lookup={view.lookup}
+          ranking={view.ranking}
+          championId={tournament.champion_player_id}
+        />
+      ) : null}
       {current === "results" ? (
         view.recent.length ? (
           <View style={{ gap: 8 }}>

@@ -14,7 +14,8 @@ export interface TabItem {
 export function TabBar({ items, value, onChange }: { items: TabItem[]; value: string; onChange: (v: string) => void }) {
   const theme = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+    // flexGrow 0: dentro de colunas que crescem, o ScrollView horizontal não deve esticar na vertical
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.row}>
       <View style={[styles.track, { backgroundColor: theme.colors.surfaceVariant }]} accessibilityRole="tablist">
         {items.map((t) => {
           const active = t.value === value;

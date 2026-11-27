@@ -1,0 +1,103 @@
+<!--
+  Template do e-mail "Confirm signup" do Supabase Auth.
+  Assunto sugerido: ⚽ Confirme seu cadastro no Battle of Champions
+  Onde colar: Supabase → Authentication → Emails → Templates → Confirm signup.
+  Variáveis: {{ .ConfirmationURL }} (link), {{ .Data.display_name }} (nome do cadastro),
+  {{ .Email }}, {{ .SiteURL }} (Site URL do projeto, usada para o logo em /email/logo.png).
+-->
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <title>Confirme seu cadastro</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#EEF3EF;">
+    <!-- texto de pré-visualização (aparece na caixa de entrada) -->
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+      Falta só um passo para começar a organizar seus campeonatos.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#EEF3EF;">
+      <tr>
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+            <!-- cabeçalho: gramado com o logo -->
+            <tr>
+              <td align="center" style="background-color:#1B7A43;background-image:linear-gradient(135deg,#0B3D2E 0%,#1B7A43 55%,#2E9E5B 100%);border-radius:20px 20px 0 0;padding:32px 24px 24px;">
+                <img src="{{ .SiteURL }}/email/logo.png" width="96" height="96" alt="Battle of Champions" style="display:block;border:0;outline:none;width:96px;height:96px;" />
+                <p style="margin:16px 0 0;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-size:26px;line-height:30px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#FFFFFF;">
+                  Battle of Champions
+                </p>
+                <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#D7F5E1;">
+                  Organize campeonatos com os amigos
+                </p>
+              </td>
+            </tr>
+
+            <!-- conteúdo -->
+            <tr>
+              <td style="background-color:#FFFFFF;padding:32px 32px 8px;font-family:Arial,Helvetica,sans-serif;color:#1A2B22;">
+                <p style="margin:0 0 12px;font-size:22px;line-height:28px;font-weight:bold;">
+                  Fala, {{ if .Data.display_name }}{{ .Data.display_name }}{{ else }}craque{{ end }}! ⚽
+                </p>
+                <p style="margin:0 0 16px;font-size:16px;line-height:24px;color:#3D5247;">
+                  Que bom ter você no time. Para ativar sua conta e entrar em campo, confirme seu e-mail
+                  tocando no botão abaixo.
+                </p>
+              </td>
+            </tr>
+
+            <!-- botão -->
+            <tr>
+              <td align="center" style="background-color:#FFFFFF;padding:8px 32px 24px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#1B7A43" style="border-radius:14px;">
+                      <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:16px 36px;font-family:Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:14px;">
+                        Confirmar meu e-mail
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- o que dá para fazer -->
+            <tr>
+              <td style="background-color:#FFFFFF;padding:0 32px 24px;font-family:Arial,Helvetica,sans-serif;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F4F8F5;border-radius:14px;">
+                  <tr>
+                    <td style="padding:16px 20px;font-size:14px;line-height:22px;color:#3D5247;">
+                      <strong style="color:#1A2B22;">Depois de confirmar, você pode:</strong><br />
+                      🏆 Criar torneios de pontos corridos, mata-mata ou grupos<br />
+                      👥 Montar seu elenco e convidar co-organizadores<br />
+                      📊 Acompanhar classificação, recordes e rivalidades
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- link alternativo -->
+            <tr>
+              <td style="background-color:#FFFFFF;padding:0 32px 28px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6B7F74;">
+                Se o botão não funcionar, copie e cole este link no navegador:<br />
+                <a href="{{ .ConfirmationURL }}" style="color:#1B7A43;word-break:break-all;">{{ .ConfirmationURL }}</a>
+              </td>
+            </tr>
+
+            <!-- rodapé -->
+            <tr>
+              <td style="background-color:#FFFFFF;border-top:1px solid #E3EBE6;border-radius:0 0 20px 20px;padding:20px 32px 28px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#8A9A91;">
+                Você recebeu este e-mail porque {{ .Email }} foi usado para criar uma conta no Battle of Champions.
+                Se não foi você, é só ignorar esta mensagem: nenhuma conta será ativada.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

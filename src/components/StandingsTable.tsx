@@ -1,6 +1,8 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Surface, Text, useTheme } from "react-native-paper";
+import type { Outcome } from "@/lib/reports/tournament";
 import type { RankedRow } from "@/lib/standings";
+import { FormBadges } from "./reports/common";
 import { FadeIn } from "./motion";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { F } from "@/fonts";
@@ -22,11 +24,14 @@ export function StandingsTable({
   title,
   qualifyCount = 0,
   championId,
+  form,
 }: {
   rows: RankedRow[];
   title?: string;
   qualifyCount?: number;
   championId?: number | null;
+  /** últimos resultados por jogador (coluna "Forma") */
+  form?: Record<number, Outcome[]>;
 }) {
   const theme = useTheme();
   return (
@@ -37,7 +42,7 @@ export function StandingsTable({
         </Text>
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ flex: 1, minWidth: 560 }}>
+        <View style={{ flex: 1, minWidth: form ? 690 : 560 }}>
           <View style={[styles.row, styles.header, { borderBottomColor: theme.colors.outlineVariant }]}>
             <Text variant="labelMedium" style={[styles.pos, styles.muted]}>
               #
@@ -55,6 +60,11 @@ export function StandingsTable({
                 {c.label}
               </Text>
             ))}
+            {form ? (
+              <Text variant="labelMedium" style={[styles.form, styles.muted]}>
+                Últimos 5
+              </Text>
+            ) : null}
           </View>
           {rows.map((r, i) => {
             const qualified = i < qualifyCount;
@@ -108,6 +118,11 @@ export function StandingsTable({
                     {c.key === "goalDifference" && r.goalDifference > 0 ? `+${r.goalDifference}` : String(r[c.key])}
                   </Text>
                 ))}
+                {form ? (
+                  <View style={styles.form}>
+                    <FormBadges outcomes={form[r.playerId] ?? []} size={18} />
+                  </View>
+                ) : null}
               </View>
               </FadeIn>
             );
@@ -137,6 +152,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, minWidth: 180 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   num: { width: 42, textAlign: "center", fontVariant: ["tabular-nums"] },
+  form: { width: 130, paddingLeft: 12 },
   muted: { opacity: 0.7 },
   legend: { paddingHorizontal: 16, paddingTop: 8 },
 });

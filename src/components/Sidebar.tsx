@@ -37,6 +37,13 @@ export const NAV_ITEMS: NavItem[] = [
     match: (p) => p.startsWith("/players"),
   },
   {
+    href: "/stats",
+    label: "Estatísticas",
+    icon: "chart-line",
+    activeIcon: "chart-line",
+    match: (p) => p.startsWith("/stats"),
+  },
+  {
     href: "/profile",
     label: "Perfil",
     icon: "account-circle-outline",

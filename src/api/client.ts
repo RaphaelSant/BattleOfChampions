@@ -10,6 +10,8 @@ export const keys = {
   profile: ["profile"] as const,
   players: ["players"] as const,
   career: ["career"] as const,
+  /** histórico para relatórios; fica sob "career" para ser invalidado junto */
+  rosterHistory: ["career", "history"] as const,
   player: (id: number) => ["player", id] as const,
   tournaments: ["tournaments"] as const,
   tournament: (id: number) => ["tournament", id] as const,

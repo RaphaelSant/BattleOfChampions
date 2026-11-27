@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Text, useTheme } from "react-native-paper";
-import { PointsChart } from "../PointsChart";
+import { useMemo } from "react";
+import { form } from "@/lib/reports/tournament";
 import { StandingsTable } from "../StandingsTable";
 import type { TournamentData } from "./context";
 
@@ -9,6 +10,11 @@ export function StandingsTab({ data }: { data: TournamentData }) {
   const groups = Object.entries(data.ranking);
   const isGroups = data.format === "groups_knockout";
   const champion = data.tournament.champion_player_id;
+  // últimos 5 resultados de cada jogador na fase de tabela
+  const forms = useMemo(() => {
+    const table = data.matches.filter((m) => m.stage === "league" || m.stage === "group");
+    return Object.fromEntries(data.participants.map((p) => [p.id, form(table, p.id, 5)]));
+  }, [data.matches, data.participants]);
 
   return (
     <View style={{ gap: 16 }}>
@@ -25,11 +31,11 @@ export function StandingsTab({ data }: { data: TournamentData }) {
               rows={rows}
               qualifyCount={isGroups ? data.settings.qualifiers_per_group : 0}
               championId={isGroups ? null : champion}
+              form={forms}
             />
           </View>
         ))}
       </View>
-      {!isGroups && groups[0] ? <PointsChart rows={groups[0][1]} /> : null}
     </View>
   );
 }

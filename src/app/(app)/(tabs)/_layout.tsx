@@ -8,7 +8,8 @@ import { F } from "@/fonts";
 import { haptic } from "@/lib/haptics";
 import { useIsWide } from "@/lib/useIsWide";
 
-const ROUTES = ["index", "players", "profile"] as const;
+// mesma ordem de NAV_ITEMS (src/components/Sidebar.tsx)
+const ROUTES = ["index", "players", "stats", "profile"] as const;
 
 export default function TabsLayout() {
   const theme = useTheme();

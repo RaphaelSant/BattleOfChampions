@@ -18,12 +18,13 @@ import { DraftPanel } from "@/components/tournament/DraftPanel";
 import { ManageTab } from "@/components/tournament/ManageTab";
 import { MatchesTab } from "@/components/tournament/MatchesTab";
 import { PhaseBanner } from "@/components/tournament/PhaseBanner";
+import { ReportTab } from "@/components/tournament/ReportTab";
 import { StandingsTab } from "@/components/tournament/StandingsTab";
 import { FORMAT_LABELS, type Match, ROLE_LABELS } from "@/lib/domain";
 import { F } from "@/fonts";
 import { pitchGradient } from "@/theme";
 
-type Tab = "matches" | "standings" | "bracket" | "manage";
+type Tab = "matches" | "standings" | "bracket" | "report" | "manage";
 
 export default function TournamentScreen() {
   const theme = useTheme();
@@ -70,6 +71,7 @@ export default function TournamentScreen() {
     { value: "matches", label: "Jogos", icon: "soccer" },
     ...(hasTable ? [{ value: "standings" as Tab, label: "Classificação", icon: "format-list-numbered" }] : []),
     ...(hasBracket ? [{ value: "bracket" as Tab, label: "Chaveamento", icon: "tournament" }] : []),
+    { value: "report", label: "Relatório", icon: "chart-box-outline" },
     { value: "manage", label: data.isOwner ? "Gerenciar" : "Organizadores", icon: "cog-outline" },
   ];
 
@@ -140,6 +142,17 @@ export default function TournamentScreen() {
             ) : (
               <EmptyState icon="tournament" title="Mata-mata ainda não gerado" description="Ele aparece quando a fase de grupos terminar." />
             )
+          ) : null}
+          {tab === "report" ? (
+            <ReportTab
+              format={data.format}
+              settings={data.settings}
+              matches={data.matches}
+              participants={data.participants}
+              lookup={data.lookup}
+              ranking={data.ranking}
+              championId={tournament.champion_player_id}
+            />
           ) : null}
           {tab === "manage" ? <ManageTab data={data} /> : null}
         </>
