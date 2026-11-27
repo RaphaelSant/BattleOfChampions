@@ -180,8 +180,13 @@ export function ManageTab({ data }: { data: TournamentData }) {
                     textColor={theme.colors.error}
                     onPress={async () => {
                       if (await confirm({ title: "Sair deste torneio?", confirmLabel: "Sair", destructive: true })) {
-                        await removeMember.mutateAsync(m.user_id).catch((e) => fail(e));
-                        router.replace("/");
+                        try {
+                          await removeMember.mutateAsync(m.user_id);
+                          toast("Você saiu do torneio.", "info");
+                          router.dismissTo("/");
+                        } catch (e) {
+                          fail(e);
+                        }
                       }
                     }}
                   >
@@ -278,7 +283,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
               try {
                 await del.mutateAsync(id);
                 toast("Torneio excluído.");
-                router.replace("/");
+                router.dismissTo("/");
               } catch (e) {
                 fail(e);
               }

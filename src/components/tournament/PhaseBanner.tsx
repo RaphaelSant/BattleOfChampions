@@ -14,7 +14,9 @@ import { Confetti, FadeIn, Float } from "../motion";
  * O confete só aparece nos primeiros segundos (idempotente, seguro no StrictMode).
  */
 const firstSeen = new Map<number, number>();
-function isFreshCelebration(id: number) {
+/** Confete só para títulos recém-conquistados (últimos 10 min), na primeira vez que a tela abre. */
+function isFreshCelebration(id: number, finishedAt: string | null) {
+  if (!finishedAt || Date.now() - new Date(finishedAt).getTime() > 10 * 60_000) return false;
   if (!firstSeen.has(id)) firstSeen.set(id, Date.now());
   return Date.now() - firstSeen.get(id)! < 4000;
 }
@@ -31,7 +33,7 @@ export function PhaseBanner({ data }: { data: TournamentData }) {
     const champ = tournament.champion_player_id ? data.lookup[tournament.champion_player_id] : null;
     return (
       <FadeIn>
-        {champ && isFreshCelebration(tournament.id) ? (
+        {champ && isFreshCelebration(tournament.id, tournament.finished_at) ? (
           <Portal>
             <Confetti />
           </Portal>

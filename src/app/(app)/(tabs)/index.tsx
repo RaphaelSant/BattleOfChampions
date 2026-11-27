@@ -8,12 +8,14 @@ import { useProfile } from "@/api/members";
 import { useCareerStats } from "@/api/players";
 import { type TournamentWithMeta, useTournaments } from "@/api/tournaments";
 import { FadeIn, PressableScale, SkeletonCards } from "@/components/motion";
+import { PageTitle } from "@/components/PageTitle";
 import { Screen } from "@/components/Screen";
 import { EmptyState, ErrorView } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { Tag } from "@/components/Tag";
 import { F } from "@/fonts";
 import { type Format, FORMAT_LABELS, ROLE_LABELS } from "@/lib/domain";
+import { useIsWide } from "@/lib/useIsWide";
 import { pitchGradient, WIDE_BREAKPOINT } from "@/theme";
 
 type Filter = "active" | "draft" | "finished" | "all";
@@ -38,6 +40,7 @@ export default function TournamentsScreen() {
   const profile = useProfile();
   const career = useCareerStats();
   const [filter, setFilter] = useState<Filter>("all");
+  const wide = useIsWide();
 
   const filtered = useMemo(
     () => (data ?? []).filter((t) => filter === "all" || t.status === filter),
@@ -58,11 +61,13 @@ export default function TournamentsScreen() {
       refreshing={isRefetching}
       onRefresh={refetch}
       overlay={
-        data?.length ? (
+        // no desktop o botão "Novo torneio" fica na barra lateral
+        data?.length && !wide ? (
           <FAB icon="plus" label="Novo torneio" style={styles.fab} onPress={() => router.push("/tournaments/new")} />
         ) : null
       }
     >
+      <PageTitle title="Torneios" />
       <FadeIn>
         <LinearGradient
           colors={theme.dark ? pitchGradient.dark : pitchGradient.light}
@@ -104,7 +109,7 @@ export default function TournamentsScreen() {
               <Button mode="contained" icon="plus" onPress={() => router.push("/tournaments/new")}>
                 Criar torneio
               </Button>
-              <Button mode="outlined" icon="account-group" onPress={() => router.push("/players")}>
+              <Button mode="outlined" icon="account-group" onPress={() => router.navigate("/players")}>
                 Montar elenco
               </Button>
             </View>

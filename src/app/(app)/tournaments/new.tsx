@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useNavigation, usePreventRemove, useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Button, HelperText, ProgressBar, Surface, Text, TextInput, useTheme } from "react-native-paper";
 import { usePlayers } from "@/api/players";
@@ -9,6 +9,7 @@ import { DrawPreview } from "@/components/DrawPreview";
 import type { PlayerLookup } from "@/components/MatchCard";
 import { PlayerPicker } from "@/components/PlayerPicker";
 import { Screen } from "@/components/Screen";
+import { PageTitle } from "@/components/PageTitle";
 import { SettingsForm } from "@/components/SettingsForm";
 import {
   DEFAULT_SETTINGS,
@@ -33,7 +34,8 @@ const STEPS = ["Formato", "Jogadores", "Regras", "Sorteio"];
 export default function NewTournament() {
   const theme = useTheme();
   const router = useRouter();
-  const { toast, fail } = useFeedback();
+  const navigation = useNavigation();
+  const { toast, fail, confirm } = useFeedback();
   const players = usePlayers();
   const create = useCreateTournament();
 
@@ -54,6 +56,34 @@ export default function NewTournament() {
 
   const canNext = [name.trim().length >= 2, selected.length >= 2, check.ok, check.ok][step];
 
+  // "Voltar" (botão do celular, seta do cabeçalho ou do navegador) recua um passo do assistente;
+  // no primeiro passo, pede confirmação antes de descartar o que já foi preenchido.
+  const [createdId, setCreatedId] = useState<number | null>(null);
+  const [leaveAction, setLeaveAction] = useState<Parameters<typeof navigation.dispatch>[0] | null>(null);
+  const dirty = name.trim().length > 0 || selected.length > 0;
+  usePreventRemove(createdId === null && leaveAction === null && (step > 0 || dirty), ({ data }) => {
+    const isBack = data.action.type === "GO_BACK" || data.action.type === "POP";
+    if (isBack && step > 0) {
+      setStep(step - 1);
+      return;
+    }
+    void confirm({
+      title: "Descartar torneio?",
+      message: "O que você preencheu será perdido. Se preferir, avance até o fim e use “Salvar rascunho”.",
+      confirmLabel: "Descartar",
+      destructive: true,
+      icon: "delete-outline",
+    }).then((ok) => ok && setLeaveAction(data.action));
+  });
+  // a trava precisa estar desligada (após o render) antes de repetir a navegação
+  useEffect(() => {
+    if (leaveAction) navigation.dispatch(leaveAction);
+  }, [leaveAction, navigation]);
+  // navega só depois que a trava acima foi desligada (createdId preenchido)
+  useEffect(() => {
+    if (createdId !== null) router.replace(`/tournaments/${createdId}`);
+  }, [createdId, router]);
+
   const submit = async (start: boolean) => {
     try {
       const id = await create.mutateAsync({
@@ -68,14 +98,65 @@ export default function NewTournament() {
         matches: start ? draw.matches : undefined,
       });
       toast(start ? "Torneio iniciado! Bom jogo! ⚽" : "Rascunho salvo.", start ? "success" : "info");
-      router.replace(`/tournaments/${id}`);
+      setCreatedId(id);
     } catch (e) {
       fail(e);
     }
   };
 
+  const hint = !canNext
+    ? [
+        "Dê um nome ao torneio (mín. 2 letras).",
+        "Selecione pelo menos 2 jogadores.",
+        check.ok ? "" : check.message,
+        "",
+      ][step]
+    : "";
+
+  const footer = (
+    <View style={{ gap: 6 }}>
+      {hint ? (
+        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, textAlign: "right" }}>
+          {hint}
+        </Text>
+      ) : null}
+      <View style={styles.actions}>
+        <Button onPress={() => (step > 0 ? setStep(step - 1) : router.back())} icon={step > 0 ? "arrow-left" : "close"}>
+          {step > 0 ? "Voltar" : "Cancelar"}
+        </Button>
+        {step < STEPS.length - 1 ? (
+          <Button
+            mode="contained"
+            onPress={() => setStep(step + 1)}
+            disabled={!canNext}
+            icon="arrow-right"
+            contentStyle={{ flexDirection: "row-reverse" }}
+          >
+            {STEPS[step + 1]}
+          </Button>
+        ) : (
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <Button mode="outlined" onPress={() => submit(false)} disabled={create.isPending}>
+              Salvar rascunho
+            </Button>
+            <Button
+              mode="contained"
+              icon="whistle"
+              onPress={() => submit(true)}
+              disabled={!check.ok || create.isPending}
+              loading={create.isPending}
+            >
+              Iniciar torneio
+            </Button>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+
   return (
-    <Screen maxWidth={760}>
+    <Screen maxWidth={760} footer={footer}>
+      <PageTitle title="Novo torneio" />
       <View style={{ gap: 8 }}>
         <View style={styles.steps}>
           {STEPS.map((s, i) => (
@@ -179,41 +260,7 @@ export default function NewTournament() {
         )
       ) : null}
 
-      {step >= 1 && !check.ok && step !== 3 && selected.length >= 2 ? (
-        <HelperText type="error" visible>
-          {check.message}
-        </HelperText>
-      ) : null}
 
-      <View style={styles.actions}>
-        {step > 0 ? (
-          <Button onPress={() => setStep(step - 1)} icon="arrow-left">
-            Voltar
-          </Button>
-        ) : (
-          <View />
-        )}
-        {step < STEPS.length - 1 ? (
-          <Button mode="contained" onPress={() => setStep(step + 1)} disabled={!canNext} icon="arrow-right" contentStyle={{ flexDirection: "row-reverse" }}>
-            Continuar
-          </Button>
-        ) : (
-          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
-            <Button mode="outlined" onPress={() => submit(false)} disabled={create.isPending}>
-              Salvar rascunho
-            </Button>
-            <Button
-              mode="contained"
-              icon="whistle"
-              onPress={() => submit(true)}
-              disabled={!check.ok || create.isPending}
-              loading={create.isPending}
-            >
-              Iniciar torneio
-            </Button>
-          </View>
-        )}
-      </View>
     </Screen>
   );
 }

@@ -6,6 +6,7 @@ import { Text, useTheme } from "react-native-paper";
 import { useLiveTournament } from "@/api/tournaments";
 import { BracketView } from "@/components/BracketView";
 import { Screen } from "@/components/Screen";
+import { PageTitle } from "@/components/PageTitle";
 import { ScoreDialog } from "@/components/ScoreDialog";
 import { FadeIn, Skeleton, SkeletonCards } from "@/components/motion";
 import { EmptyState, ErrorView } from "@/components/States";
@@ -77,43 +78,51 @@ export default function TournamentScreen() {
   const canScore = data.canEdit && tournament.status === "active";
 
   return (
-    <Screen refreshing={isRefetching} onRefresh={refetch}>
+    <Screen
+      refreshing={isRefetching}
+      onRefresh={refetch}
+      top={
+        <>
+          <FadeIn>
+            <LinearGradient
+              colors={theme.dark ? pitchGradient.dark : pitchGradient.light}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.hero}
+            >
+              <View pointerEvents="none" style={styles.heroCircle} />
+              <Text style={styles.heroTitle} numberOfLines={2}>
+                {tournament.name}
+              </Text>
+              <View style={styles.meta}>
+                <StatusChip status={tournament.status} />
+                <Tag icon="shape-outline" label={FORMAT_LABELS[data.format]} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
+                <Tag icon="account-group" label={`${data.participants.length} jogadores`} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
+                {!data.isOwner ? (
+                  <Tag icon="account-key-outline" label={ROLE_LABELS[data.myRole]} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
+                ) : null}
+              </View>
+              {tournament.status === "active" && data.matches.length ? (
+                <View style={styles.heroProgress}>
+                  <View style={[styles.heroProgressFill, { width: `${(data.matches.filter((m) => m.status === "finished").length / data.matches.length) * 100}%` }]} />
+                </View>
+              ) : null}
+            </LinearGradient>
+          </FadeIn>
+
+          <PhaseBanner data={data} />
+        </>
+      }
+      sticky={
+        <TabBar
+          value={tab}
+          onChange={(v) => changeTab(v as Tab)}
+          items={isDraft ? [{ value: "matches", label: "Preparação", icon: "pencil-outline" }, tabs[tabs.length - 1]] : tabs}
+        />
+      }
+    >
       <Stack.Screen options={{ title: tournament.name }} />
-
-      <FadeIn>
-        <LinearGradient
-          colors={theme.dark ? pitchGradient.dark : pitchGradient.light}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
-          <View pointerEvents="none" style={styles.heroCircle} />
-          <Text style={styles.heroTitle} numberOfLines={2}>
-            {tournament.name}
-          </Text>
-          <View style={styles.meta}>
-            <StatusChip status={tournament.status} />
-            <Tag icon="shape-outline" label={FORMAT_LABELS[data.format]} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
-            <Tag icon="account-group" label={`${data.participants.length} jogadores`} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
-            {!data.isOwner ? (
-              <Tag icon="account-key-outline" label={ROLE_LABELS[data.myRole]} background="rgba(255,255,255,0.16)" color="#FFFFFF" />
-            ) : null}
-          </View>
-          {tournament.status === "active" && data.matches.length ? (
-            <View style={styles.heroProgress}>
-              <View style={[styles.heroProgressFill, { width: `${(data.matches.filter((m) => m.status === "finished").length / data.matches.length) * 100}%` }]} />
-            </View>
-          ) : null}
-        </LinearGradient>
-      </FadeIn>
-
-      <PhaseBanner data={data} />
-
-      <TabBar
-        value={tab}
-        onChange={(v) => changeTab(v as Tab)}
-        items={isDraft ? [{ value: "matches", label: "Preparação", icon: "pencil-outline" }, tabs[tabs.length - 1]] : tabs}
-      />
+      <PageTitle title={tournament.name} />
 
       {isDraft && tab !== "manage" ? (
         <DraftPanel data={data} />

@@ -5,6 +5,7 @@ import { Button, HelperText, List, SegmentedButtons, Surface, Text, TextInput, u
 import { useProfile, useUpdateProfile } from "@/api/members";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { Screen } from "@/components/Screen";
+import { PageTitle } from "@/components/PageTitle";
 import { pickSquareImage, removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { errorMessage } from "@/lib/errors";
 import { useSignOut } from "@/lib/useSignOut";
@@ -84,6 +85,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen maxWidth={640}>
+      <PageTitle title="Perfil" />
       <View style={{ alignItems: "center", gap: 8, paddingVertical: 8 }}>
         <Pressable
           onPress={changePhoto}

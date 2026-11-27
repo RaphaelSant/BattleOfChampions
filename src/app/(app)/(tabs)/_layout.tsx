@@ -1,32 +1,30 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Tabs } from "expo-router/tabs";
-import { useWindowDimensions } from "react-native";
 import { useTheme } from "react-native-paper";
 import { AccountMenu } from "@/components/AccountMenu";
-import { WIDE_BREAKPOINT } from "@/theme";
+import { NAV_ITEMS } from "@/components/Sidebar";
 import { F } from "@/fonts";
+import { haptic } from "@/lib/haptics";
+import { useIsWide } from "@/lib/useIsWide";
+
+const ROUTES = ["index", "players", "profile"] as const;
 
 export default function TabsLayout() {
   const theme = useTheme();
-  const { width } = useWindowDimensions();
-  const wide = width >= WIDE_BREAKPOINT;
+  const wide = useIsWide();
 
   return (
     <Tabs
+      screenListeners={{ tabPress: () => haptic.select() }}
       screenOptions={{
-        tabBarPosition: wide ? "left" : "bottom",
-        tabBarVariant: wide ? "material" : "uikit",
-        tabBarLabelPosition: wide ? "beside-icon" : "below-icon",
+        // no desktop a navegação fica na barra lateral (src/components/Sidebar)
+        headerShown: !wide,
+        tabBarStyle: wide
+          ? { display: "none" }
+          : { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.outlineVariant },
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
-        tabBarActiveBackgroundColor: wide ? theme.colors.secondaryContainer : undefined,
-        tabBarStyle: {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.outlineVariant,
-          ...(wide ? { width: 220, paddingTop: 16 } : {}),
-        },
-        tabBarItemStyle: wide ? { borderRadius: 24, marginHorizontal: 12, marginVertical: 2, maxHeight: 52 } : undefined,
-        tabBarLabelStyle: { fontFamily: F.semibold },
+        tabBarLabelStyle: { fontFamily: F.semibold, fontSize: 12 },
         headerStyle: { backgroundColor: theme.colors.surface },
         headerTintColor: theme.colors.onSurface,
         headerTitleStyle: { fontFamily: F.heavy },
@@ -35,32 +33,22 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: theme.colors.background },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Torneios",
-          headerTitle: "Battle of Champions",
-          tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="trophy-outline" color={color as string} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="players"
-        options={{
-          title: "Elenco",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-group-outline" color={color as string} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Perfil",
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-circle-outline" color={color as string} size={size} />
-          ),
-        }}
-      />
+      {ROUTES.map((name, i) => {
+        const item = NAV_ITEMS[i];
+        return (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{
+              title: item.label,
+              headerTitle: name === "index" ? "Battle of Champions" : item.label,
+              tabBarIcon: ({ color, size, focused }) => (
+                <MaterialCommunityIcons name={focused ? item.activeIcon : item.icon} color={color as string} size={size} />
+              ),
+            }}
+          />
+        );
+      })}
     </Tabs>
   );
 }

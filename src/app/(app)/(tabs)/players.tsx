@@ -26,10 +26,12 @@ import {
 } from "@/api/players";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { PlayerDialog } from "@/components/PlayerDialog";
+import { PageTitle } from "@/components/PageTitle";
 import { Screen } from "@/components/Screen";
 import { FadeIn, SkeletonCards } from "@/components/motion";
 import { EmptyState, ErrorView } from "@/components/States";
 import type { Player } from "@/lib/domain";
+import { useIsWide } from "@/lib/useIsWide";
 import { useFeedback } from "@/providers/FeedbackProvider";
 import { F } from "@/fonts";
 
@@ -46,6 +48,7 @@ export default function PlayersScreen() {
   const [editing, setEditing] = useState<Player | "new" | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<number | null>(null);
+  const wide = useIsWide();
 
   const statsById = useMemo(() => new Map((stats.data ?? []).map((s) => [s.player_id, s])), [stats.data]);
 
@@ -99,25 +102,36 @@ export default function PlayersScreen() {
       refreshing={isRefetching}
       onRefresh={refetch}
       overlay={
-        data?.length ? (
+        data?.length && !wide ? (
           // FAB simples: o FAB.Group do Paper gera <button> dentro de <button> no web
           <FAB icon="account-plus" label="Adicionar" style={styles.fab} onPress={() => setEditing("new")} />
         ) : null
       }
     >
+      <PageTitle title="Elenco" />
       <View style={styles.headerRow}>
         <View style={{ flex: 1, minWidth: 220, gap: 4 }}>
-          <Text variant="headlineSmall" style={{ fontFamily: F.heavy }}>
-            Elenco
-          </Text>
+          {/* no celular o título já está no cabeçalho */}
+          {wide ? (
+            <Text variant="headlineSmall" style={{ fontFamily: F.heavy }}>
+              Elenco
+            </Text>
+          ) : null}
           <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
             Seus jogadores ficam salvos e podem entrar em quantos torneios você quiser.
           </Text>
         </View>
         {data?.length ? (
-          <Button mode="outlined" icon="playlist-plus" onPress={() => setBulkOpen(true)}>
-            Colar lista
-          </Button>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Button mode="outlined" icon="playlist-plus" onPress={() => setBulkOpen(true)}>
+              Colar lista
+            </Button>
+            {wide ? (
+              <Button mode="contained" icon="account-plus" onPress={() => setEditing("new")}>
+                Adicionar
+              </Button>
+            ) : null}
+          </View>
         ) : null}
       </View>
 
@@ -216,7 +230,7 @@ export default function PlayersScreen() {
 }
 
 function BulkDialog({ open, existing, onDismiss }: { open: boolean; existing: Player[]; onDismiss: () => void }) {
-  const { toast } = useFeedback();
+  const { toast, fail } = useFeedback();
   const create = useCreatePlayers();
   const [text, setText] = useState("");
 

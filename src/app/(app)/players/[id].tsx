@@ -8,6 +8,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { useFeedback } from "@/providers/FeedbackProvider";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { Screen } from "@/components/Screen";
+import { PageTitle } from "@/components/PageTitle";
 import { ErrorView, LoadingView } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { type Format, FORMAT_LABELS } from "@/lib/domain";
@@ -71,6 +72,7 @@ export default function PlayerScreen() {
   return (
     <Screen maxWidth={760}>
       <Stack.Screen options={{ title: player.name }} />
+      <PageTitle title={player.name} />
       <View style={{ alignItems: "center", gap: 6 }}>
         <PlayerAvatar name={player.name} uri={player.avatar_url} size={80} />
         {canEdit ? (

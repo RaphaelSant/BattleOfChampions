@@ -55,8 +55,8 @@ export function AccountMenu() {
         </View>
       </View>
       <Divider />
-      <Menu.Item leadingIcon="account-circle-outline" title="Meu perfil" onPress={go(() => router.push("/profile"))} />
-      <Menu.Item leadingIcon="account-group-outline" title="Meu elenco" onPress={go(() => router.push("/players"))} />
+      <Menu.Item leadingIcon="account-circle-outline" title="Meu perfil" onPress={go(() => router.navigate("/profile"))} />
+      <Menu.Item leadingIcon="account-group-outline" title="Meu elenco" onPress={go(() => router.navigate("/players"))} />
       <Divider />
       <Menu.Item
         leadingIcon="logout"
