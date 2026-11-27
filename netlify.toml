@@ -1,0 +1,14 @@
+# Deploy do app web (Expo, saída "single" = SPA) no Netlify.
+[build]
+  command = "npm run build:web"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# SPA: qualquer rota (/login, /p/<slug>, /tournaments/4...) é resolvida pelo Expo Router no navegador.
+# Sem esta regra o Netlify procura um arquivo com esse caminho e responde 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

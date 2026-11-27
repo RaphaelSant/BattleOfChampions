@@ -1,8 +1,9 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Tabs } from "expo-router/tabs";
-import { useTheme } from "react-native-paper";
+import { Image, View } from "react-native";
+import { Text, useTheme } from "react-native-paper";
 import { AccountMenu } from "@/components/AccountMenu";
-import { NAV_ITEMS } from "@/components/Sidebar";
+import { LOGO, NAV_ITEMS } from "@/components/Sidebar";
 import { F } from "@/fonts";
 import { haptic } from "@/lib/haptics";
 import { useIsWide } from "@/lib/useIsWide";
@@ -41,7 +42,7 @@ export default function TabsLayout() {
             name={name}
             options={{
               title: item.label,
-              headerTitle: name === "index" ? "Battle of Champions" : item.label,
+              headerTitle: name === "index" ? () => <BrandTitle /> : item.label,
               tabBarIcon: ({ color, size, focused }) => (
                 <MaterialCommunityIcons name={focused ? item.activeIcon : item.icon} color={color as string} size={size} />
               ),
@@ -50,5 +51,16 @@ export default function TabsLayout() {
         );
       })}
     </Tabs>
+  );
+}
+
+/** Logo + nome no cabeçalho da tela inicial (celular). */
+function BrandTitle() {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <Image source={LOGO} style={{ width: 34, height: 34 }} accessibilityIgnoresInvertColors />
+      <Text style={{ fontFamily: F.heavy, fontSize: 19, color: theme.colors.onSurface }}>Battle of Champions</Text>
+    </View>
   );
 }

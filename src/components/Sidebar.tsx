@@ -1,12 +1,14 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { type Href, usePathname, useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { Button, IconButton, Text, useTheme } from "react-native-paper";
 import { useProfile } from "@/api/members";
 import { F } from "@/fonts";
 import { useSignOut } from "@/lib/useSignOut";
 import { useAuth } from "@/providers/AuthProvider";
 import { PlayerAvatar } from "./PlayerAvatar";
+
+export const LOGO = require("../../assets/images/logo.png");
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -68,9 +70,7 @@ export function Sidebar() {
         accessibilityLabel="Battle of Champions, ir para o início"
         style={styles.brand}
       >
-        <View style={[styles.brandIcon, { backgroundColor: theme.colors.primary }]}>
-          <MaterialCommunityIcons name="trophy" size={20} color={theme.colors.onPrimary} />
-        </View>
+        <Image source={LOGO} style={styles.brandLogo} accessibilityIgnoresInvertColors />
         <View>
           <Text style={[styles.brandTitle, { color: theme.colors.onSurface }]}>Battle of</Text>
           <Text style={[styles.brandTitle, { color: theme.colors.primary }]}>Champions</Text>
@@ -161,7 +161,7 @@ export function Sidebar() {
 const styles = StyleSheet.create({
   root: { width: 248, borderRightWidth: StyleSheet.hairlineWidth, paddingTop: 20, paddingBottom: 12 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20, marginBottom: 20 },
-  brandIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  brandLogo: { width: 48, height: 48 },
   brandTitle: { fontFamily: F.heavy, fontSize: 17, lineHeight: 18, textTransform: "uppercase", letterSpacing: 0.5 },
   cta: { marginHorizontal: 16, marginBottom: 16, borderRadius: 14 },
   nav: { gap: 4, paddingHorizontal: 12 },

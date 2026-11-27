@@ -24,13 +24,29 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "bundler": "metro"
+      "bundler": "metro",
+      "name": "Battle of Champions",
+      "shortName": "BoC",
+      "themeColor": "#1B7A43",
+      "backgroundColor": "#0B3D2E"
     },
     "plugins": [
       "expo-router",
       "expo-sqlite",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "backgroundColor": "#F5F8F4",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0E1511"
+          }
+        }
+      ],
       [
         "expo-image-picker",
         {
