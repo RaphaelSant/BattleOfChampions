@@ -165,7 +165,7 @@ export default function PlayersScreen() {
                   onPress={() => router.push(`/players/${p.id}`)}
                   left={() => (
                     <View style={{ justifyContent: "center", paddingLeft: 8, opacity: p.archived_at ? 0.5 : 1 }}>
-                      <PlayerAvatar name={p.name} />
+                      <PlayerAvatar name={p.name} uri={p.avatar_url} />
                     </View>
                   )}
                   right={() => (

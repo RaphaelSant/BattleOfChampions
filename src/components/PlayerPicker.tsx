@@ -74,7 +74,7 @@ export function PlayerPicker({
                     },
                   ]}
                 >
-                  <PlayerAvatar name={p.name} size={34} />
+                  <PlayerAvatar name={p.name} uri={p.avatar_url} size={34} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text
                       variant="bodyLarge"

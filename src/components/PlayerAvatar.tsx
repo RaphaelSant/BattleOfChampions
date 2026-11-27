@@ -17,7 +17,8 @@ function colorFor(name: string) {
   return PALETTE[h % PALETTE.length];
 }
 
-export function PlayerAvatar({ name, size = 36 }: { name: string; size?: number }) {
+export function PlayerAvatar({ name, size = 36, uri }: { name: string; size?: number; uri?: string | null }) {
+  if (uri) return <Avatar.Image size={size} source={{ uri }} style={{ backgroundColor: colorFor(name) }} />;
   return (
     <Avatar.Text
       size={size}

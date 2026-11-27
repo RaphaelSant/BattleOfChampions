@@ -90,6 +90,15 @@ export function useUpdatePlayer() {
   });
 }
 
+export function useSetPlayerPhoto() {
+  const invalidate = useInvalidatePlayers();
+  return useMutation({
+    mutationFn: async ({ id, avatar_url }: { id: number; avatar_url: string | null }) =>
+      unwrap(await supabase.from("players").update({ avatar_url }).eq("id", id).select().single()),
+    onSuccess: invalidate,
+  });
+}
+
 export function useArchivePlayer() {
   const invalidate = useInvalidatePlayers();
   return useMutation({

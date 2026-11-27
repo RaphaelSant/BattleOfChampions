@@ -2,6 +2,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Tabs } from "expo-router/tabs";
 import { useWindowDimensions } from "react-native";
 import { useTheme } from "react-native-paper";
+import { AccountMenu } from "@/components/AccountMenu";
 import { WIDE_BREAKPOINT } from "@/theme";
 import { F } from "@/fonts";
 
@@ -30,6 +31,7 @@ export default function TabsLayout() {
         headerTintColor: theme.colors.onSurface,
         headerTitleStyle: { fontFamily: F.heavy },
         headerShadowVisible: false,
+        headerRight: () => <AccountMenu />,
         sceneStyle: { backgroundColor: theme.colors.background },
       }}
     >

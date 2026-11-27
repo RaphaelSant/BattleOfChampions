@@ -1,7 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { List, Surface, Text, useTheme } from "react-native-paper";
-import { usePlayer } from "@/api/players";
+import { Button, List, Surface, Text, useTheme } from "react-native-paper";
+import { usePlayer, useSetPlayerPhoto } from "@/api/players";
+import { pickSquareImage, removeAvatar, uploadAvatar } from "@/lib/avatar";
+import { useAuth } from "@/providers/AuthProvider";
+import { useFeedback } from "@/providers/FeedbackProvider";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { Screen } from "@/components/Screen";
 import { ErrorView, LoadingView } from "@/components/States";
@@ -31,6 +35,10 @@ export default function PlayerScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, isLoading, error, refetch } = usePlayer(Number(id));
+  const { userId } = useAuth();
+  const { toast, fail } = useFeedback();
+  const setPhoto = useSetPlayerPhoto();
+  const [uploading, setUploading] = useState(false);
 
   if (isLoading) return <LoadingView />;
   if (error || !data) return <ErrorView error={error} onRetry={refetch} />;
@@ -38,12 +46,45 @@ export default function PlayerScreen() {
   const { player, stats, tournaments } = data;
   const played = stats?.played ?? 0;
   const winRate = played ? Math.round(((stats?.wins ?? 0) / played) * 100) : 0;
+  const canEdit = player.owner_id === userId;
+
+  const changePhoto = async (remove = false) => {
+    try {
+      let url: string | null = null;
+      if (!remove) {
+        const asset = await pickSquareImage();
+        if (!asset || !userId) return;
+        setUploading(true);
+        url = await uploadAvatar(asset, userId, `jogador-${player.id}`);
+      }
+      await setPhoto.mutateAsync({ id: player.id, avatar_url: url });
+      await removeAvatar(player.avatar_url).catch(() => {});
+      await refetch();
+      toast(remove ? "Foto removida." : "Foto do jogador atualizada.", remove ? "info" : "success");
+    } catch (e) {
+      fail(e);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <Screen maxWidth={760}>
       <Stack.Screen options={{ title: player.name }} />
       <View style={{ alignItems: "center", gap: 6 }}>
-        <PlayerAvatar name={player.name} size={80} />
+        <PlayerAvatar name={player.name} uri={player.avatar_url} size={80} />
+        {canEdit ? (
+          <View style={{ flexDirection: "row", gap: 4 }}>
+            <Button compact icon="camera-outline" loading={uploading} disabled={uploading} onPress={() => changePhoto()}>
+              {player.avatar_url ? "Trocar foto" : "Adicionar foto"}
+            </Button>
+            {player.avatar_url ? (
+              <Button compact icon="delete-outline" textColor={theme.colors.error} disabled={uploading} onPress={() => changePhoto(true)}>
+                Remover
+              </Button>
+            ) : null}
+          </View>
+        ) : null}
         <Text variant="headlineSmall" style={{ fontFamily: F.heavy }}>
           {player.name}
         </Text>

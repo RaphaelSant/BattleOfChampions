@@ -1,10 +1,13 @@
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useState } from "react";
-import { View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { Button, HelperText, List, SegmentedButtons, Surface, Text, TextInput, useTheme } from "react-native-paper";
 import { useProfile, useUpdateProfile } from "@/api/members";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { Screen } from "@/components/Screen";
+import { pickSquareImage, removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { errorMessage } from "@/lib/errors";
+import { useSignOut } from "@/lib/useSignOut";
 import type { ThemePreference } from "@/lib/preferences";
 import { supabase } from "@/lib/supabase";
 import { useThemePreference } from "@/providers/AppProviders";
@@ -14,8 +17,10 @@ import { F } from "@/fonts";
 
 export default function ProfileScreen() {
   const theme = useTheme();
-  const { session } = useAuth();
-  const { toast, confirm, fail } = useFeedback();
+  const { session, userId } = useAuth();
+  const { toast, fail } = useFeedback();
+  const signOut = useSignOut();
+  const [uploading, setUploading] = useState(false);
   const { preference, setPreference } = useThemePreference();
   const profile = useProfile();
   const update = useUpdateProfile();
@@ -32,7 +37,7 @@ export default function ProfileScreen() {
   }
 
   const saveName = () =>
-    update.mutate(name, { onSuccess: () => toast("Nome atualizado."), onError: (e) => fail(e) });
+    update.mutate({ display_name: name }, { onSuccess: () => toast("Nome atualizado."), onError: (e) => fail(e) });
 
   const savePassword = async () => {
     setPwdError(null);
@@ -47,8 +52,32 @@ export default function ProfileScreen() {
     toast("Senha alterada com sucesso.");
   };
 
-  const signOut = async () => {
-    if (await confirm({ title: "Sair da conta?", confirmLabel: "Sair" })) await supabase.auth.signOut();
+  const oldPhoto = profile.data?.avatar_url;
+
+  const changePhoto = async () => {
+    try {
+      const asset = await pickSquareImage();
+      if (!asset || !userId) return;
+      setUploading(true);
+      const url = await uploadAvatar(asset, userId, "perfil");
+      await update.mutateAsync({ avatar_url: url });
+      await removeAvatar(oldPhoto).catch(() => {});
+      toast("Foto atualizada.");
+    } catch (e) {
+      fail(e);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removePhoto = async () => {
+    try {
+      await update.mutateAsync({ avatar_url: null });
+      await removeAvatar(oldPhoto).catch(() => {});
+      toast("Foto removida.", "info");
+    } catch (e) {
+      fail(e);
+    }
   };
 
   const card = { borderRadius: 16, padding: 16, gap: 12, backgroundColor: theme.colors.surface } as const;
@@ -56,13 +85,52 @@ export default function ProfileScreen() {
   return (
     <Screen maxWidth={640}>
       <View style={{ alignItems: "center", gap: 8, paddingVertical: 8 }}>
-        <PlayerAvatar name={profile.data?.display_name ?? "?"} size={72} />
+        <Pressable
+          onPress={changePhoto}
+          disabled={uploading}
+          accessibilityRole="button"
+          accessibilityLabel="Trocar foto de perfil"
+          style={({ hovered }: { hovered?: boolean }) => ({ opacity: hovered ? 0.85 : 1 })}
+        >
+          <PlayerAvatar name={profile.data?.display_name ?? "?"} uri={profile.data?.avatar_url} size={96} />
+          <View
+            style={{
+              position: "absolute",
+              right: -2,
+              bottom: -2,
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: theme.colors.primary,
+              borderWidth: 3,
+              borderColor: theme.colors.background,
+            }}
+          >
+            {uploading ? (
+              <ActivityIndicator size="small" color={theme.colors.onPrimary} />
+            ) : (
+              <MaterialCommunityIcons name="camera" size={16} color={theme.colors.onPrimary} />
+            )}
+          </View>
+        </Pressable>
         <Text variant="titleLarge" style={{ fontFamily: F.heavy }}>
           {profile.data?.display_name}
         </Text>
         <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
           {session?.user.email}
         </Text>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Button compact icon="image-edit-outline" onPress={changePhoto} disabled={uploading}>
+            {profile.data?.avatar_url ? "Trocar foto" : "Adicionar foto"}
+          </Button>
+          {profile.data?.avatar_url ? (
+            <Button compact icon="delete-outline" textColor={theme.colors.error} onPress={removePhoto} disabled={uploading}>
+              Remover
+            </Button>
+          ) : null}
+        </View>
       </View>
 
       <Surface elevation={1} style={card}>

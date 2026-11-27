@@ -117,11 +117,11 @@ export function useUpdateProfile() {
   const qc = useQueryClient();
   const { userId } = useAuth();
   return useMutation({
-    mutationFn: async (display_name: string) =>
+    mutationFn: async (patch: { display_name?: string; avatar_url?: string | null }) =>
       unwrap(
         await supabase
           .from("profiles")
-          .update({ display_name: display_name.trim() })
+          .update(patch.display_name !== undefined ? { ...patch, display_name: patch.display_name.trim() } : patch)
           .eq("id", userId!)
           .select()
           .single(),

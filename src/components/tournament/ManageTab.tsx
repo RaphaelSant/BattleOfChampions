@@ -143,7 +143,7 @@ export function ManageTab({ data }: { data: TournamentData }) {
               description={ROLE_LABELS[m.role as MemberRole]}
               left={() => (
                 <View style={{ justifyContent: "center", paddingLeft: 16 }}>
-                  <PlayerAvatar name={m.profile?.display_name ?? "?"} size={36} />
+                  <PlayerAvatar name={m.profile?.display_name ?? "?"} uri={m.profile?.avatar_url} size={36} />
                 </View>
               )}
               right={() =>

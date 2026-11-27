@@ -5,7 +5,7 @@ import type { Match } from "@/lib/domain";
 import { Bump, PressableScale } from "./motion";
 import { PlayerAvatar } from "./PlayerAvatar";
 
-export type PlayerLookup = Record<number, { name: string; nickname?: string | null; team_name?: string | null }>;
+export type PlayerLookup = Record<number, { name: string; nickname?: string | null; team_name?: string | null; avatar_url?: string | null }>;
 
 type MatchLike = Pick<
   Match,
@@ -55,7 +55,7 @@ export function MatchCard({
     const isLoser = winnerId !== null && winnerId !== id;
     return (
       <View style={[styles.side, align === "right" && styles.sideRight]}>
-        {!dense && p ? <PlayerAvatar name={p.name} size={34} /> : null}
+        {!dense && p ? <PlayerAvatar name={p.name} uri={p.avatar_url} size={34} /> : null}
         <View style={[styles.nameWrap, align === "right" && { alignItems: "flex-end" }]}>
           <Text
             variant="titleSmall"
